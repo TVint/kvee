@@ -391,6 +391,21 @@ img {
   border-color: var(--bg);
 }
 
+/* Graphite Background Card (BIO & MANIFESTO) */
+.stack-card__header--graphite,
+.stack-card--graphite {
+  --bg: #262628;
+  --fg: #f4f4f0;
+  background-color: var(--bg);
+  color: var(--fg);
+  border-color: var(--fg);
+}
+
+.stack-card__header--graphite:hover {
+  background-color: var(--fg);
+  color: var(--bg);
+}
+
 .stack-card__header-cell {
   display: flex;
   align-items: center;

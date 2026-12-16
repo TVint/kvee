@@ -472,70 +472,10 @@ export const KVEE_SECTIONS: KveeSection[] = [
     ],
   },
   {
-    id: 'manifesto',
-    index: '05',
-    title: 'MANIFESTO',
-    subtitle: 'AMORE UNIVERSALE E TRASPARENTE',
-    yearRange: 'POETICA',
-    kind: 'manifesto',
-    manifesto: {
-      eyebrow: 'DICHIARAZIONE POETICA — BROCHURE MONOGRAFICA',
-      headline: 'AMORE UNIVERSALE E TRASPARENTE',
-      pullQuote:
-        '«Lo spazio che è vuoto per contenere tutto, è la vera porta in cui avviene la trasmissione.»',
-      paragraphs: [
-        'Mi soffermavo a contemplare il mondo, nel suo andare e venire di file di genti, nel quotidiano della propria esistenza caotica e rumorosa, nell’intreccio di anime e animali che affollano i centri, tra persone che si spostano, si agitano, più o meno consapevoli, con molte perplessità e molte perversità. Ponendomi da filtro ad ascoltare le molte sfaccettature che il genere umano racchiude in se stesso, volevo mescolare le frequenze di suoni che calcano la mente di fuori, a volte striduli, metallici, con il lieve suono di molti animi che si scaldano della propria passione.',
-        'Sono immagini taglienti, istanti presi per rappresentare più caratteristiche espressive nello stesso momento: contrasti, sfumature, dove le forme cambiano a seconda della differente riflessione della luce. Il sottile limbo che divide i corpi è il vasto campo della mutazione, la volontà di essere altra cosa. Lo spazio che è vuoto per contenere tutto, è la vera porta in cui avviene la trasmissione. L’interscambio genera forme nuove, nuovi oggetti verosimili a questa realtà, ma molto più acuti, più accesi, più scintillanti e trasparenti.',
-      ],
-      pillars: [
-        {
-          index: 'M.01',
-          title: 'FILTRO E FREQUENZE',
-          text: 'Ascoltare le molte sfaccettature umane per mescolare i suoni striduli e metallici del quotidiano con il lieve calore degli animi accesi dalla passione.',
-        },
-        {
-          index: 'M.02',
-          title: 'LIMBO E MUTAZIONE',
-          text: 'Immagini taglienti che condensano contrasti e sfumature: il sottile limbo tra i corpi diventa il campo della mutazione e della volontà di essere altra cosa.',
-        },
-        {
-          index: 'M.03',
-          title: 'TRASMISSIONE TRASPARENTE',
-          text: 'Dallo spazio vuoto nasce l’interscambio che genera forme nuove, verosimili alla realtà ma più acute, accese, scintillanti e trasparenti.',
-        },
-      ],
-      exhibition: {
-        label: 'CONTESTO ESPOSITIVO — JESOLO / BIBLIOTECA CIVICA',
-        title: 'Amore universale e trasparente',
-        paragraphs: [
-          'Il Comune di Jesolo in collaborazione con la Biblioteca Civica dedicano una serata all’amore nella settimana di San Valentino: la storia tra Frida Kahlo e Diego Rivera, un amore artistico, totale, una bruciante passione.',
-          'Il gruppo di lettori «Volta la carta» dà voce a questi personaggi e alla loro storia, la musica e il canto danno un suono al loro amore. L’artista Enrico dà l’immagine del discorso con l’allestimento della sua mostra dal titolo «Amore universale e trasparente».',
-        ],
-        note: 'BROCHURE ESPOSITIVA — ALLESTIMENTO, LETTURE, MUSICA E DEGUSTAZIONE DI CIOCCOLATA ORIGINARIA DEL MESSICO',
-      },
-      catalogueLabel: 'INDICE OPERE IN BROCHURE',
-      catalogue: [
-        { index: '01', title: 'Amalgamazione', medium: 'Smalti su telone PVC' },
-        { index: '02', title: 'Satiro di idee', medium: 'Smalti su telone termico' },
-        { index: '03', title: 'L’aura', medium: 'Smalti su telone termico' },
-        { index: '04', title: 'Angelo rapito', medium: 'Tecnica mista su tavola' },
-        { index: '05', title: 'Costellazione di simboli', medium: 'Smalti su telone termico' },
-        { index: '06', title: 'Tutto in piazza', medium: 'Smalti su canvas' },
-        { index: '07', title: 'Il mio eroe', medium: 'Smalti su telone termico' },
-        { index: '08', title: 'Rivelazione', medium: 'Tecnica mista su tavola' },
-        { index: '09', title: 'Il bacio della finge', medium: 'Tecnica mista su tavola' },
-      ],
-      signature: {
-        name: 'ENRICO GIOVANNI VIANELLO',
-        role: 'ARTISTA, PROGETTISTA, MAGO E INVENTORE',
-      },
-    },
-  },
-  {
     id: 'bio',
-    index: '06',
-    title: 'BIO',
-    subtitle: 'ENRICO GIOVANNI VIANELLO / KVEE',
+    index: '05',
+    title: 'BIO & MANIFESTO',
+    subtitle: 'ENRICO GIOVANNI VIANELLO / POETICA',
     yearRange: 'ARCHIVIO',
     kind: 'bio',
     bio: {
@@ -593,10 +533,62 @@ export const KVEE_SECTIONS: KveeSection[] = [
         },
       ],
     },
+    manifesto: {
+      eyebrow: 'MANIFESTO POETICO — BROCHURE MONOGRAFICA',
+      headline: 'AMORE UNIVERSALE E TRASPARENTE',
+      pullQuote:
+        '«Lo spazio che è vuoto per contenere tutto, è la vera porta in cui avviene la trasmissione.»',
+      paragraphs: [
+        'Mi soffermavo a contemplare il mondo, nel suo andare e venire di file di genti, nel quotidiano della propria esistenza caotica e rumorosa, nell’intreccio di anime e animali che affollano i centri, tra persone che si spostano, si agitano, più o meno consapevoli, con molte perplessità e molte perversità. Ponendomi da filtro ad ascoltare le molte sfaccettature che il genere umano racchiude in se stesso, volevo mescolare le frequenze di suoni che calcano la mente di fuori, a volte striduli, metallici, con il lieve suono di molti animi che si scaldano della propria passione.',
+        'Sono immagini taglienti, istanti presi per rappresentare più caratteristiche espressive nello stesso momento: contrasti, sfumature, dove le forme cambiano a seconda della differente riflessione della luce. Il sottile limbo che divide i corpi è il vasto campo della mutazione, la volontà di essere altra cosa. Lo spazio che è vuoto per contenere tutto, è la vera porta in cui avviene la trasmissione. L’interscambio genera forme nuove, nuovi oggetti verosimili a questa realtà, ma molto più acuti, più accesi, più scintillanti e trasparenti.',
+      ],
+      pillars: [
+        {
+          index: 'M.01',
+          title: 'FILTRO E FREQUENZE',
+          text: 'Ascoltare le molte sfaccettature umane per mescolare i suoni striduli e metallici del quotidiano con il lieve calore degli animi accesi dalla passione.',
+        },
+        {
+          index: 'M.02',
+          title: 'LIMBO E MUTAZIONE',
+          text: 'Immagini taglienti che condensano contrasti e sfumature: il sottile limbo tra i corpi diventa il campo della mutazione e della volontà di essere altra cosa.',
+        },
+        {
+          index: 'M.03',
+          title: 'TRASMISSIONE TRASPARENTE',
+          text: 'Dallo spazio vuoto nasce l’interscambio che genera forme nuove, verosimili alla realtà ma più acute, accese, scintillanti e trasparenti.',
+        },
+      ],
+      exhibition: {
+        label: 'CONTESTO ESPOSITIVO — JESOLO / BIBLIOTECA CIVICA',
+        title: 'Amore universale e trasparente',
+        paragraphs: [
+          'Il Comune di Jesolo in collaborazione con la Biblioteca Civica dedicano una serata all’amore nella settimana di San Valentino: la storia tra Frida Kahlo e Diego Rivera, un amore artistico, totale, una bruciante passione.',
+          'Il gruppo di lettori «Volta la carta» dà voce a questi personaggi e alla loro storia, la musica e il canto danno un suono al loro amore. L’artista Enrico dà l’immagine del discorso con l’allestimento della sua mostra dal titolo «Amore universale e trasparente».',
+        ],
+        note: 'BROCHURE ESPOSITIVA — ALLESTIMENTO, LETTURE, MUSICA E DEGUSTAZIONE DI CIOCCOLATA ORIGINARIA DEL MESSICO',
+      },
+      catalogueLabel: 'INDICE OPERE IN BROCHURE',
+      catalogue: [
+        { index: '01', title: 'Amalgamazione', medium: 'Smalti su telone PVC' },
+        { index: '02', title: 'Satiro di idee', medium: 'Smalti su telone termico' },
+        { index: '03', title: 'L’aura', medium: 'Smalti su telone termico' },
+        { index: '04', title: 'Angelo rapito', medium: 'Tecnica mista su tavola' },
+        { index: '05', title: 'Costellazione di simboli', medium: 'Smalti su telone termico' },
+        { index: '06', title: 'Tutto in piazza', medium: 'Smalti su canvas' },
+        { index: '07', title: 'Il mio eroe', medium: 'Smalti su telone termico' },
+        { index: '08', title: 'Rivelazione', medium: 'Tecnica mista su tavola' },
+        { index: '09', title: 'Il bacio della finge', medium: 'Tecnica mista su tavola' },
+      ],
+      signature: {
+        name: 'ENRICO GIOVANNI VIANELLO',
+        role: 'ARTISTA, PROGETTISTA, MAGO E INVENTORE',
+      },
+    },
   },
   {
     id: 'shop',
-    index: '07',
+    index: '06',
     title: 'SHOP',
     subtitle: 'PIATTAFORMA ESTERNA DEDICATA',
     yearRange: 'IN PREPARAZIONE',

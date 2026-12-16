@@ -32,6 +32,20 @@ export function StackingSectionCard({
     ...(stickyTop !== undefined ? { '--card-sticky-top': `${Math.round(stickyTop)}px` } : {}),
   } as CSSProperties;
 
+  const headerToneClass =
+    section.kind === 'masonry'
+      ? ' stack-card__header--contrast'
+      : section.kind === 'bio'
+        ? ' stack-card__header--graphite'
+        : '';
+
+  const cardToneClass =
+    section.kind === 'masonry'
+      ? ' stack-card--contrast'
+      : section.kind === 'bio'
+        ? ' stack-card--graphite'
+        : '';
+
   return (
     <>
       <div
@@ -42,7 +56,7 @@ export function StackingSectionCard({
       />
       <button
         type="button"
-        className={`stack-card__header${section.kind === 'masonry' ? ' stack-card__header--contrast' : ''}`}
+        className={`stack-card__header${headerToneClass}`}
         style={headerStyle}
         onClick={() => onHeaderClick(section.id)}
         aria-label={`Jump to ${section.title}`}
@@ -65,99 +79,8 @@ export function StackingSectionCard({
         style={wrapperStyle}
         aria-labelledby={`heading-${section.id}`}
       >
-        <div className={`stack-card${section.kind === 'masonry' ? ' stack-card--contrast' : ''}`}>
+        <div className={`stack-card${cardToneClass}`}>
           <div className="stack-card__body">
-            {section.kind === 'manifesto' && section.manifesto && (
-              <div className="manifesto-layout">
-                <div className="manifesto-hero">
-                  <div className="manifesto-hero__main">
-                    <span className="manifesto-eyebrow mono">
-                      {section.manifesto.eyebrow}
-                    </span>
-                    <h3 className="manifesto-headline">{section.manifesto.headline}</h3>
-                  </div>
-                  <div className="manifesto-signature">
-                    <span className="manifesto-signature__name">
-                      {section.manifesto.signature.name}
-                    </span>
-                    <span className="manifesto-signature__role mono">
-                      {section.manifesto.signature.role}
-                    </span>
-                  </div>
-                </div>
-
-                <blockquote className="manifesto-quote">
-                  {section.manifesto.pullQuote}
-                </blockquote>
-
-                <div className="manifesto-body-grid">
-                  {section.manifesto.paragraphs.map((paragraph, idx) => (
-                    <div key={idx} className="manifesto-body-col">
-                      <span className="manifesto-col-index mono">
-                        {String(idx + 1).padStart(2, '0')}
-                      </span>
-                      <p className="manifesto-paragraph">{paragraph}</p>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="manifesto-pillars">
-                  {section.manifesto.pillars.map((pillar) => (
-                    <div key={pillar.index} className="manifesto-pillar">
-                      <div className="manifesto-pillar__head mono">
-                        <span>{pillar.index}</span>
-                        <span>{pillar.title}</span>
-                      </div>
-                      <p className="manifesto-pillar__text">{pillar.text}</p>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="manifesto-lower-grid">
-                  <div className="manifesto-exhibition">
-                    <div className="manifesto-block-label mono">
-                      {section.manifesto.exhibition.label}
-                    </div>
-                    <div className="manifesto-exhibition__body">
-                      <h4 className="manifesto-exhibition__title">
-                        {section.manifesto.exhibition.title}
-                      </h4>
-                      {section.manifesto.exhibition.paragraphs.map((p, i) => (
-                        <p key={i} className="manifesto-exhibition__p">
-                          {p}
-                        </p>
-                      ))}
-                    </div>
-                    <div className="manifesto-exhibition__note mono">
-                      {section.manifesto.exhibition.note}
-                    </div>
-                  </div>
-
-                  <div className="manifesto-catalogue">
-                    <div className="manifesto-block-label mono">
-                      <span>{section.manifesto.catalogueLabel}</span>
-                      <span>{String(section.manifesto.catalogue.length).padStart(2, '0')} OPERE</span>
-                    </div>
-                    <div className="manifesto-catalogue__list">
-                      {section.manifesto.catalogue.map((item) => (
-                        <div key={item.index} className="manifesto-catalogue__row">
-                          <span className="manifesto-catalogue__cell mono">
-                            {item.index}
-                          </span>
-                          <span className="manifesto-catalogue__cell manifesto-catalogue__title">
-                            {item.title}
-                          </span>
-                          <span className="manifesto-catalogue__cell manifesto-catalogue__medium mono">
-                            {item.medium}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
             {section.kind === 'gallery' && section.artworks && (
               <div className="gallery-grid">
                 {section.artworks.map((work) => (
@@ -222,57 +145,152 @@ export function StackingSectionCard({
             )}
 
             {section.kind === 'bio' && section.bio && (
-              <div className="bio-grid">
-                <div className="bio-portrait-col">
-                  <div className="bio-portrait-wrap">
-                    <img
-                      src={section.bio.portrait}
-                      alt={section.bio.artistName}
-                      loading="lazy"
-                      className="bio-portrait-img"
-                    />
+              <>
+                <div className="bio-grid">
+                  <div className="bio-portrait-col">
+                    <div className="bio-portrait-wrap">
+                      <img
+                        src={section.bio.portrait}
+                        alt={section.bio.artistName}
+                        loading="lazy"
+                        className="bio-portrait-img"
+                      />
+                    </div>
+                    <div className="bio-portrait-caption mono">
+                      {section.bio.portraitCaption}
+                    </div>
                   </div>
-                  <div className="bio-portrait-caption mono">
-                    {section.bio.portraitCaption}
+
+                  <div className="bio-content-col">
+                    <div className="bio-lead-block">
+                      <p className="bio-lead">{section.bio.lead}</p>
+                      {section.bio.paragraphs.map((p, i) => (
+                        <p key={i} className="bio-paragraph">
+                          {p}
+                        </p>
+                      ))}
+                    </div>
+
+                    <div className="bio-milestones">
+                      {section.bio.milestones.map((m) => (
+                        <div key={`${m.year}-${m.title}`} className="bio-milestone-row">
+                          <div className="bio-milestone-cell mono">{m.year}</div>
+                          <div className="bio-milestone-cell">{m.title}</div>
+                          <div className="bio-milestone-cell mono">{m.location}</div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="bio-contacts">
+                      {section.bio.contacts.map((c) => (
+                        <div key={c.label} className="bio-contact-cell">
+                          <span className="bio-contact-label mono">{c.label}</span>
+                          {c.href ? (
+                            <a href={c.href} className="bio-contact-value mono">
+                              {c.value}
+                            </a>
+                          ) : (
+                            <span className="bio-contact-value mono">{c.value}</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
 
-                <div className="bio-content-col">
-                  <div className="bio-lead-block">
-                    <p className="bio-lead">{section.bio.lead}</p>
-                    {section.bio.paragraphs.map((p, i) => (
-                      <p key={i} className="bio-paragraph">
-                        {p}
-                      </p>
-                    ))}
-                  </div>
-
-                  <div className="bio-milestones">
-                    {section.bio.milestones.map((m) => (
-                      <div key={`${m.year}-${m.title}`} className="bio-milestone-row">
-                        <div className="bio-milestone-cell mono">{m.year}</div>
-                        <div className="bio-milestone-cell">{m.title}</div>
-                        <div className="bio-milestone-cell mono">{m.location}</div>
+                {section.manifesto && (
+                  <div className="manifesto-layout">
+                    <div className="manifesto-hero">
+                      <div className="manifesto-hero__main">
+                        <span className="manifesto-eyebrow mono">
+                          {section.manifesto.eyebrow}
+                        </span>
+                        <h3 className="manifesto-headline">{section.manifesto.headline}</h3>
                       </div>
-                    ))}
-                  </div>
-
-                  <div className="bio-contacts">
-                    {section.bio.contacts.map((c) => (
-                      <div key={c.label} className="bio-contact-cell">
-                        <span className="bio-contact-label mono">{c.label}</span>
-                        {c.href ? (
-                          <a href={c.href} className="bio-contact-value mono">
-                            {c.value}
-                          </a>
-                        ) : (
-                          <span className="bio-contact-value mono">{c.value}</span>
-                        )}
+                      <div className="manifesto-signature">
+                        <span className="manifesto-signature__name">
+                          {section.manifesto.signature.name}
+                        </span>
+                        <span className="manifesto-signature__role mono">
+                          {section.manifesto.signature.role}
+                        </span>
                       </div>
-                    ))}
+                    </div>
+
+                    <blockquote className="manifesto-quote">
+                      {section.manifesto.pullQuote}
+                    </blockquote>
+
+                    <div className="manifesto-body-grid">
+                      {section.manifesto.paragraphs.map((paragraph, idx) => (
+                        <div key={idx} className="manifesto-body-col">
+                          <span className="manifesto-col-index mono">
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <p className="manifesto-paragraph">{paragraph}</p>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="manifesto-pillars">
+                      {section.manifesto.pillars.map((pillar) => (
+                        <div key={pillar.index} className="manifesto-pillar">
+                          <div className="manifesto-pillar__head mono">
+                            <span>{pillar.index}</span>
+                            <span>{pillar.title}</span>
+                          </div>
+                          <p className="manifesto-pillar__text">{pillar.text}</p>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="manifesto-lower-grid">
+                      <div className="manifesto-exhibition">
+                        <div className="manifesto-block-label mono">
+                          {section.manifesto.exhibition.label}
+                        </div>
+                        <div className="manifesto-exhibition__body">
+                          <h4 className="manifesto-exhibition__title">
+                            {section.manifesto.exhibition.title}
+                          </h4>
+                          {section.manifesto.exhibition.paragraphs.map((p, i) => (
+                            <p key={i} className="manifesto-exhibition__p">
+                              {p}
+                            </p>
+                          ))}
+                        </div>
+                        <div className="manifesto-exhibition__note mono">
+                          {section.manifesto.exhibition.note}
+                        </div>
+                      </div>
+
+                      <div className="manifesto-catalogue">
+                        <div className="manifesto-block-label mono">
+                          <span>{section.manifesto.catalogueLabel}</span>
+                          <span>
+                            {String(section.manifesto.catalogue.length).padStart(2, '0')} OPERE
+                          </span>
+                        </div>
+                        <div className="manifesto-catalogue__list">
+                          {section.manifesto.catalogue.map((item) => (
+                            <div key={item.index} className="manifesto-catalogue__row">
+                              <span className="manifesto-catalogue__cell mono">
+                                {item.index}
+                              </span>
+                              <span className="manifesto-catalogue__cell manifesto-catalogue__title">
+                                {item.title}
+                              </span>
+                              <span className="manifesto-catalogue__cell manifesto-catalogue__medium mono">
+                                {item.medium}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
+                )}
+              </>
             )}
 
             {section.kind === 'shop' && section.shop && (
