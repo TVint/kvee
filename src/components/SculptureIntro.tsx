@@ -734,6 +734,21 @@ export function SculptureIntro({
             </button>
           </div>
         )}
+        {status === 'ready' && (
+          <div className="sculpture-intro__cta-wrap">
+            <button
+              type="button"
+              className="sculpture-intro__cta mono"
+              onClick={() => triggerExplosionRef.current?.()}
+              aria-label="Explode 3D sculpture and enter archive"
+            >
+              <span className="sculpture-intro__cta-label">EXPLODE</span>
+              <span className="sculpture-intro__cta-sub" aria-hidden="true">
+                ENTER ARCHIVE ↗
+              </span>
+            </button>
+          </div>
+        )}
       </div>
 
       <footer className="sculpture-intro__hud-bottom mono">
@@ -742,14 +757,6 @@ export function SculptureIntro({
           <span className="sculpture-intro__hint-secondary">/</span>
           <span className="sculpture-intro__hint-secondary">{KVEE_SITE.intro.clickHint}</span>
         </div>
-        <button
-          type="button"
-          className="sculpture-intro__btn"
-          onClick={() => triggerExplosionRef.current?.()}
-          disabled={status !== 'ready'}
-        >
-          EXPLODE
-        </button>
         <button type="button" className="sculpture-intro__btn" onClick={onComplete}>
           {KVEE_SITE.intro.skipLabel}
         </button>

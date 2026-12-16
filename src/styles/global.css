@@ -937,6 +937,52 @@ img {
   cursor: grabbing;
 }
 
+.sculpture-intro__cta-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 72px;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  padding: 0 20px;
+  pointer-events: none;
+}
+
+.sculpture-intro__cta {
+  pointer-events: auto;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 16px 52px;
+  border: 1px solid var(--fg);
+  background-color: transparent;
+  color: var(--fg);
+  text-transform: uppercase;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.sculpture-intro__cta:hover {
+  background-color: var(--fg);
+  color: var(--bg);
+}
+
+.sculpture-intro__cta-label {
+  font-family: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;
+  font-size: clamp(1.15rem, 2.2vw, 1.65rem);
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  line-height: 1;
+  padding-left: 0.28em;
+}
+
+.sculpture-intro__cta-sub {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  line-height: 1;
+}
+
 .sculpture-intro__hud-bottom {
   position: absolute;
   bottom: 0;
@@ -944,7 +990,7 @@ img {
   right: 0;
   z-index: 4;
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: 1fr auto;
   border-top: 1px solid var(--fg);
   background-color: var(--bg);
 }
@@ -1128,6 +1174,14 @@ html[data-kvee-cursor='true'] * {
 
   .bio-contact-cell:last-child {
     border-bottom: 0;
+  }
+
+  .sculpture-intro__cta-wrap {
+    bottom: 62px;
+  }
+
+  .sculpture-intro__cta {
+    padding: 13px 36px;
   }
 
   .sculpture-intro__hud-bottom {
