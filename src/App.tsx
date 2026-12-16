@@ -55,7 +55,8 @@ export function App() {
     const rootStyles = getComputedStyle(document.documentElement);
     const topbarH = parseFloat(rootStyles.getPropertyValue('--topbar-h')) || 56;
     const headerH = parseFloat(rootStyles.getPropertyValue('--stack-header-h')) || 52;
-    const stickyOffset = topbarH + idx * headerH;
+    const stackStep = headerH - 1;
+    const stickyOffset = topbarH - 1 + idx * stackStep;
 
     const targetY = Math.max(
       0,
@@ -108,17 +109,19 @@ export function App() {
       const rootStyles = getComputedStyle(document.documentElement);
       const topbarH = parseFloat(rootStyles.getPropertyValue('--topbar-h')) || 56;
       const headerH = parseFloat(rootStyles.getPropertyValue('--stack-header-h')) || 52;
+      const stackStep = headerH - 1;
       const vh = window.innerHeight || 800;
 
       const nextTops = KVEE_SECTIONS.map((sec, idx) => {
-        const baseStickyTop = topbarH + idx * headerH;
+        // Body starts immediately below its pinned section header
+        const baseBodyStickyTop = topbarH - 1 + (idx + 1) * stackStep;
         const el = wrapperRefs.current[sec.id];
-        if (!el) return baseStickyTop;
+        if (!el) return baseBodyStickyTop;
         const cardH = el.offsetHeight;
-        // If card is taller than remaining viewport, allow scrolling until its full bottom
-        // (including 2nd-row descriptions) is visible before the next card stacks over it.
+        // If body is taller than remaining viewport, let it scroll until its full bottom
+        // (including 2nd-row descriptions) is visible while its header stays pinned at top.
         const clearanceTop = vh - cardH - 24;
-        return Math.min(baseStickyTop, clearanceTop);
+        return Math.min(baseBodyStickyTop, clearanceTop);
       });
 
       setCardStickyTops((prev) => {

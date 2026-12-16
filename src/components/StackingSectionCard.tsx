@@ -22,6 +22,10 @@ export function StackingSectionCard({
   sentinelRef,
   wrapperRef,
 }: StackingSectionCardProps) {
+  const headerStyle = {
+    '--card-index': index,
+  } as CSSProperties;
+
   const wrapperStyle = {
     '--card-index': index,
     '--card-scale': scale.toFixed(4),
@@ -36,6 +40,25 @@ export function StackingSectionCard({
         aria-hidden="true"
         style={{ height: 0, width: '100%' }}
       />
+      <button
+        type="button"
+        className="stack-card__header"
+        style={headerStyle}
+        onClick={() => onHeaderClick(section.id)}
+        aria-label={`Jump to ${section.title}`}
+      >
+        <span className="stack-card__header-cell mono">{section.index}</span>
+        <span
+          id={`heading-${section.id}`}
+          className="stack-card__header-cell stack-card__header-title"
+        >
+          {section.title}
+        </span>
+        <span className="stack-card__header-cell stack-card__header-sub mono">
+          {section.subtitle}
+        </span>
+        <span className="stack-card__header-cell mono">{section.yearRange}</span>
+      </button>
       <section
         ref={wrapperRef}
         className="stack-card-wrapper"
@@ -43,25 +66,6 @@ export function StackingSectionCard({
         aria-labelledby={`heading-${section.id}`}
       >
         <div className="stack-card">
-          <button
-            type="button"
-            className="stack-card__header"
-            onClick={() => onHeaderClick(section.id)}
-            aria-label={`Jump to ${section.title}`}
-          >
-            <span className="stack-card__header-cell mono">{section.index}</span>
-            <span
-              id={`heading-${section.id}`}
-              className="stack-card__header-cell stack-card__header-title"
-            >
-              {section.title}
-            </span>
-            <span className="stack-card__header-cell stack-card__header-sub mono">
-              {section.subtitle}
-            </span>
-            <span className="stack-card__header-cell mono">{section.yearRange}</span>
-          </button>
-
           <div className="stack-card__body">
             {section.kind === 'manifesto' && section.manifesto && (
               <div className="manifesto-layout">

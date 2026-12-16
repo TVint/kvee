@@ -228,9 +228,26 @@ img {
   padding: 24px 16px 80px;
 }
 
+/* Clickable stacked header — direct sticky child so headers stay strictly pinned together at top */
+.stack-card__header {
+  position: sticky;
+  top: calc(var(--topbar-h, 56px) - 1px + (var(--card-index, 0) * (var(--stack-header-h, 52px) - 1px)));
+  z-index: calc(30 + var(--card-index, 0));
+  width: 100%;
+  height: var(--stack-header-h, 52px);
+  display: grid;
+  grid-template-columns: 64px 1fr auto auto;
+  align-items: stretch;
+  border: 1px solid var(--fg);
+  background-color: var(--bg);
+  color: var(--fg);
+  text-align: left;
+  padding: 0;
+}
+
 .stack-card-wrapper {
   position: sticky;
-  top: var(--card-sticky-top, calc(var(--topbar-h, 56px) + (var(--card-index, 0) * var(--stack-header-h, 52px))));
+  top: var(--card-sticky-top, calc(var(--topbar-h, 56px) - 1px + ((var(--card-index, 0) + 1) * (var(--stack-header-h, 52px) - 1px))));
   z-index: calc(10 + var(--card-index, 0));
   margin-bottom: 56px;
   transform-origin: top center;
@@ -243,27 +260,10 @@ img {
   background-color: var(--bg);
   color: var(--fg);
   border: 1px solid var(--fg);
-  min-height: calc(100vh - var(--topbar-h, 56px) - (var(--card-index, 0) * var(--stack-header-h, 52px)) - 24px);
+  border-top: 0;
+  min-height: calc(100vh - var(--topbar-h, 56px) - ((var(--card-index, 0) + 1) * (var(--stack-header-h, 52px) - 1px)) - 24px);
   display: flex;
   flex-direction: column;
-}
-
-/* Clickable stacked header — stays pinned at its stack slot even when card is taller than viewport */
-.stack-card__header {
-  position: sticky;
-  top: calc(var(--topbar-h, 56px) + (var(--card-index, 0) * var(--stack-header-h, 52px)));
-  z-index: 3;
-  width: 100%;
-  height: var(--stack-header-h, 52px);
-  display: grid;
-  grid-template-columns: 64px 1fr auto auto;
-  align-items: stretch;
-  border: 0;
-  border-bottom: 1px solid var(--fg);
-  background-color: var(--bg);
-  color: var(--fg);
-  text-align: left;
-  padding: 0;
 }
 
 .stack-card__header:hover {
