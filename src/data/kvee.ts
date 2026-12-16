@@ -54,13 +54,17 @@ export interface KveeSection {
   shop?: ShopPortalData;
 }
 
+const BASE_URL = import.meta.env.BASE_URL;
+const assetPath = (relativePath: string) =>
+  `${BASE_URL}${relativePath.replace(/^\/+/, '')}`;
+
 export const KVEE_SITE = {
   brand: 'KVEE',
   artist: 'ENRICO VIANELLO',
   tagline: 'ARCHIVIO OPERE — GRAFICA / PITTURA / INSTALLAZIONE',
-  logoAsset: '/assets/logo.svg',
-  sculptureModelPath: '/models/sculpture.glb',
-  sculptureReferenceImage: '/assets/scultura3D.jpg',
+  logoAsset: assetPath('assets/logo.svg'),
+  sculptureModelPath: assetPath('models/sculpture.glb'),
+  sculptureReferenceImage: assetPath('assets/scultura3D.jpg'),
   intro: {
     eyebrow: 'INSTALLAZIONE 3D — 360°',
     dragHint: 'DRAG TO ORBIT 360°',
@@ -90,7 +94,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2024',
         medium: 'Tecnica mista su carta',
         dimensions: '50 × 70 cm',
-        image: '/assets/grafica/1.jpg',
+        image: assetPath('assets/grafica/1.jpg'),
       },
       {
         id: 'grafica-02',
@@ -99,7 +103,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2024',
         medium: 'Inchiostro e stampa su carta',
         dimensions: '50 × 70 cm',
-        image: '/assets/grafica/2.jpg',
+        image: assetPath('assets/grafica/2.jpg'),
       },
       {
         id: 'grafica-03',
@@ -108,7 +112,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2023',
         medium: 'Segno grafico su supporto rigido',
         dimensions: '70 × 100 cm',
-        image: '/assets/grafica/3.jpg',
+        image: assetPath('assets/grafica/3.jpg'),
       },
       {
         id: 'grafica-04',
@@ -117,7 +121,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2022',
         medium: 'Tecnica mista su carta',
         dimensions: '50 × 70 cm',
-        image: '/assets/grafica/4.jpg',
+        image: assetPath('assets/grafica/4.jpg'),
       },
       {
         id: 'grafica-05',
@@ -126,7 +130,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2021',
         medium: 'Composizione grafica',
         dimensions: '50 × 70 cm',
-        image: '/assets/grafica/5.jpg',
+        image: assetPath('assets/grafica/5.jpg'),
       },
     ],
   },
@@ -145,7 +149,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2025',
         medium: 'Tecnica mista su tela',
         dimensions: '100 × 120 cm',
-        image: '/assets/pittura/1.jpg',
+        image: assetPath('assets/pittura/1.jpg'),
       },
       {
         id: 'pittura-02',
@@ -154,7 +158,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2024',
         medium: 'Acrilico e pigmenti su tela',
         dimensions: '80 × 100 cm',
-        image: '/assets/pittura/2.JPG',
+        image: assetPath('assets/pittura/2.JPG'),
       },
       {
         id: 'pittura-03',
@@ -163,7 +167,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2023',
         medium: 'Tecnica mista su tavola',
         dimensions: '90 × 90 cm',
-        image: '/assets/pittura/3.jpg',
+        image: assetPath('assets/pittura/3.jpg'),
       },
       {
         id: 'pittura-04',
@@ -172,7 +176,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2022',
         medium: 'Olio e materia su tela',
         dimensions: '100 × 140 cm',
-        image: '/assets/pittura/4.jpg',
+        image: assetPath('assets/pittura/4.jpg'),
       },
       {
         id: 'pittura-05',
@@ -181,7 +185,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2021',
         medium: 'Tecnica mista su tela',
         dimensions: '70 × 100 cm',
-        image: '/assets/pittura/5.jpg',
+        image: assetPath('assets/pittura/5.jpg'),
       },
     ],
   },
@@ -200,7 +204,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2025',
         medium: 'Ferro, legno e componenti assemblati',
         dimensions: 'Dimensioni ambientali',
-        image: '/assets/installazione/1.jpg',
+        image: assetPath('assets/installazione/1.jpg'),
       },
       {
         id: 'installazione-02',
@@ -209,7 +213,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2024',
         medium: 'Scultura e intervento site-specific',
         dimensions: 'Dimensioni ambientali',
-        image: '/assets/installazione/2.png',
+        image: assetPath('assets/installazione/2.png'),
       },
       {
         id: 'installazione-03',
@@ -218,7 +222,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2023',
         medium: 'Struttura metallica e luce',
         dimensions: '180 × 120 × 90 cm',
-        image: '/assets/installazione/3.jpg',
+        image: assetPath('assets/installazione/3.jpg'),
       },
       {
         id: 'installazione-04',
@@ -227,7 +231,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2022',
         medium: 'Assemblaggio scultoreo',
         dimensions: 'Dimensioni variabili',
-        image: '/assets/installazione/4.JPG',
+        image: assetPath('assets/installazione/4.JPG'),
       },
       {
         id: 'installazione-05',
@@ -236,7 +240,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2021',
         medium: 'Installazione site-specific',
         dimensions: 'Dimensioni ambientali',
-        image: '/assets/installazione/5.JPG',
+        image: assetPath('assets/installazione/5.JPG'),
       },
     ],
   },
@@ -250,7 +254,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
     bio: {
       artistName: 'Enrico Vianello',
       moniker: 'KVEE',
-      portrait: '/assets/enricovianello.jpg',
+      portrait: assetPath('assets/enricovianello.jpg'),
       portraitCaption: 'ARCHIVIO FOTOGRAFICO — ENRICO VIANELLO CON STRUTTURA SCULTOREA',
       lead: 'La ricerca di KVEE (Enrico Vianello) attraversa grafica, pittura e installazione scultorea, indagando il rapporto tra segno rigoroso, materia grezza e occupazione dello spazio.',
       paragraphs: [
