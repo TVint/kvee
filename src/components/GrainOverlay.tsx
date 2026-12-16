@@ -6,10 +6,11 @@ interface GrainOverlayProps {
 
 /**
  * Fixed, non-interactive monochromatic tactile grain layer.
- * Calibrated within 0.045–0.06 opacity for both Dark and Light modes.
+ * Tuned with coarser fractal frequency and crisp contrast for a materic paper/stone feel
+ * across both Dark and Light modes.
  */
 export function GrainOverlay({ theme }: GrainOverlayProps) {
-  const opacity = theme === 'dark' ? 0.055 : 0.048;
+  const opacity = theme === 'dark' ? 0.14 : 0.12;
 
   return (
     <div
@@ -32,11 +33,16 @@ export function GrainOverlay({ theme }: GrainOverlayProps) {
         <filter id="kvee-mono-grain">
           <feTurbulence
             type="fractalNoise"
-            baseFrequency="0.82"
-            numOctaves="3"
+            baseFrequency="0.62"
+            numOctaves="4"
             stitchTiles="stitch"
           />
           <feColorMatrix type="saturate" values="0" />
+          <feComponentTransfer>
+            <feFuncR type="linear" slope="1.75" intercept="-0.38" />
+            <feFuncG type="linear" slope="1.75" intercept="-0.38" />
+            <feFuncB type="linear" slope="1.75" intercept="-0.38" />
+          </feComponentTransfer>
         </filter>
         <rect width="100%" height="100%" filter="url(#kvee-mono-grain)" />
       </svg>
