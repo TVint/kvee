@@ -98,6 +98,13 @@ export const KVEE_SITE = {
   logoAsset: assetPath('assets/logo.svg'),
   sculptureModelPath: assetPath('models/sculpture.glb'),
   sculptureReferenceImage: assetPath('assets/scultura3D.jpg'),
+  exhibition360: {
+    buttonLabel: 'ESPOSIZIONE',
+    eyebrow: 'ESPOSIZIONE — VISTA PANORAMICA 360°',
+    imagePath: assetPath('assets/360.jpg'),
+    dragHint: 'TRASCINA PER ESPLORARE A 360°',
+    zoomHint: 'SCROLL PER ZOOM',
+  },
   intro: {
     eyebrow: 'INSTALLAZIONE 3D — 360°',
     dragHint: 'DRAG TO ORBIT 360°',

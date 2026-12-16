@@ -11,6 +11,7 @@ import { BackgroundParticles } from './components/BackgroundParticles';
 import { KveeCursor } from './components/KveeCursor';
 import { KveeLogo } from './components/KveeLogo';
 import { SculptureIntro } from './components/SculptureIntro';
+import { Exhibition360Modal } from './components/Exhibition360Modal';
 import { StackingSectionCard } from './components/StackingSectionCard';
 import { ArtworkLightbox } from './components/ArtworkLightbox';
 
@@ -18,6 +19,7 @@ export function App() {
   // Default Dark theme strictly enforced per guardrails
   const [theme, setTheme] = useState<ThemeMode>('dark');
   const [showIntro, setShowIntro] = useState<boolean>(true);
+  const [showExhibition360, setShowExhibition360] = useState<boolean>(false);
   const [activeSectionId, setActiveSectionId] = useState<string>(KVEE_SECTIONS[0].id);
   const [cardScales, setCardScales] = useState<number[]>(() =>
     KVEE_SECTIONS.map(() => 1)
@@ -190,6 +192,14 @@ export function App() {
         />
       )}
 
+      {showExhibition360 && (
+        <Exhibition360Modal
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onClose={() => setShowExhibition360(false)}
+        />
+      )}
+
       <header className="top-bar">
         <button
           type="button"
@@ -219,6 +229,13 @@ export function App() {
           <button
             type="button"
             className="top-bar__action-btn mono"
+            onClick={() => setShowExhibition360(true)}
+          >
+            {KVEE_SITE.exhibition360.buttonLabel} 360°
+          </button>
+          <button
+            type="button"
+            className="top-bar__action-btn mono"
             onClick={() => setShowIntro(true)}
           >
             3D
@@ -244,13 +261,22 @@ export function App() {
           </div>
           <div className="masthead__meta">
             <p className="masthead__tagline mono">{KVEE_SITE.tagline}</p>
-            <button
-              type="button"
-              className="masthead__btn mono"
-              onClick={() => setShowIntro(true)}
-            >
-              {KVEE_SITE.intro.resetLabel}
-            </button>
+            <div className="masthead__actions">
+              <button
+                type="button"
+                className="masthead__btn mono"
+                onClick={() => setShowExhibition360(true)}
+              >
+                {KVEE_SITE.exhibition360.buttonLabel} 360°
+              </button>
+              <button
+                type="button"
+                className="masthead__btn mono"
+                onClick={() => setShowIntro(true)}
+              >
+                {KVEE_SITE.intro.resetLabel}
+              </button>
+            </div>
           </div>
         </section>
 
