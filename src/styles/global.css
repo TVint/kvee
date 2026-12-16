@@ -230,9 +230,9 @@ img {
 
 .stack-card-wrapper {
   position: sticky;
-  top: calc(var(--topbar-h, 56px) + (var(--card-index, 0) * var(--stack-header-h, 52px)));
+  top: var(--card-sticky-top, calc(var(--topbar-h, 56px) + (var(--card-index, 0) * var(--stack-header-h, 52px))));
   z-index: calc(10 + var(--card-index, 0));
-  margin-bottom: 40px;
+  margin-bottom: 56px;
   transform-origin: top center;
   transform: scale(var(--card-scale, 1));
   transition: transform 180ms linear;
@@ -248,8 +248,11 @@ img {
   flex-direction: column;
 }
 
-/* Clickable stacked header */
+/* Clickable stacked header — stays pinned at its stack slot even when card is taller than viewport */
 .stack-card__header {
+  position: sticky;
+  top: calc(var(--topbar-h, 56px) + (var(--card-index, 0) * var(--stack-header-h, 52px)));
+  z-index: 3;
   width: 100%;
   height: var(--stack-header-h, 52px);
   display: grid;
@@ -295,7 +298,7 @@ img {
 
 .stack-card__body {
   flex: 1;
-  padding: 24px;
+  padding: 24px 24px 36px;
   display: flex;
   flex-direction: column;
   gap: 24px;

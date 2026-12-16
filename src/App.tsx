@@ -22,6 +22,9 @@ export function App() {
   const [cardScales, setCardScales] = useState<number[]>(() =>
     KVEE_SECTIONS.map(() => 1)
   );
+  const [cardStickyTops, setCardStickyTops] = useState<(number | undefined)[]>(() =>
+    KVEE_SECTIONS.map(() => undefined)
+  );
   const [lightbox, setLightbox] = useState<{
     sectionTitle: string;
     artworks: ArtworkItem[];
@@ -101,17 +104,57 @@ export function App() {
       setActiveSectionId(currentActive);
     };
 
+    const updateStickyTops = () => {
+      const rootStyles = getComputedStyle(document.documentElement);
+      const topbarH = parseFloat(rootStyles.getPropertyValue('--topbar-h')) || 56;
+      const headerH = parseFloat(rootStyles.getPropertyValue('--stack-header-h')) || 52;
+      const vh = window.innerHeight || 800;
+
+      const nextTops = KVEE_SECTIONS.map((sec, idx) => {
+        const baseStickyTop = topbarH + idx * headerH;
+        const el = wrapperRefs.current[sec.id];
+        if (!el) return baseStickyTop;
+        const cardH = el.offsetHeight;
+        // If card is taller than remaining viewport, allow scrolling until its full bottom
+        // (including 2nd-row descriptions) is visible before the next card stacks over it.
+        const clearanceTop = vh - cardH - 24;
+        return Math.min(baseStickyTop, clearanceTop);
+      });
+
+      setCardStickyTops((prev) => {
+        const unchanged =
+          prev.length === nextTops.length &&
+          prev.every((v, i) => v !== undefined && Math.abs(v - nextTops[i]) < 1);
+        return unchanged ? prev : nextTops;
+      });
+    };
+
     const onScrollOrResize = () => {
       if (!rafId) {
-        rafId = requestAnimationFrame(updateDepth);
+        rafId = requestAnimationFrame(() => {
+          updateStickyTops();
+          updateDepth();
+        });
       }
     };
 
+    updateStickyTops();
     updateDepth();
+
+    const ro = new ResizeObserver(() => {
+      updateStickyTops();
+      updateDepth();
+    });
+    KVEE_SECTIONS.forEach((sec) => {
+      const el = wrapperRefs.current[sec.id];
+      if (el) ro.observe(el);
+    });
+
     window.addEventListener('scroll', onScrollOrResize, { passive: true });
     window.addEventListener('resize', onScrollOrResize);
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
+      ro.disconnect();
       window.removeEventListener('scroll', onScrollOrResize);
       window.removeEventListener('resize', onScrollOrResize);
     };
@@ -215,6 +258,7 @@ export function App() {
               section={section}
               index={index}
               scale={cardScales[index] ?? 1}
+              stickyTop={cardStickyTops[index]}
               onHeaderClick={scrollToSection}
               onSelectArtwork={handleSelectArtwork}
               sentinelRef={(el) => {

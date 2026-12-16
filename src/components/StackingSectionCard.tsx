@@ -5,6 +5,7 @@ interface StackingSectionCardProps {
   section: KveeSection;
   index: number;
   scale: number;
+  stickyTop?: number;
   onHeaderClick: (sectionId: string) => void;
   onSelectArtwork: (section: KveeSection, artwork: ArtworkItem) => void;
   sentinelRef: (el: HTMLDivElement | null) => void;
@@ -15,6 +16,7 @@ export function StackingSectionCard({
   section,
   index,
   scale,
+  stickyTop,
   onHeaderClick,
   onSelectArtwork,
   sentinelRef,
@@ -23,6 +25,7 @@ export function StackingSectionCard({
   const wrapperStyle = {
     '--card-index': index,
     '--card-scale': scale.toFixed(4),
+    ...(stickyTop !== undefined ? { '--card-sticky-top': `${Math.round(stickyTop)}px` } : {}),
   } as CSSProperties;
 
   return (
