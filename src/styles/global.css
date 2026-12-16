@@ -166,6 +166,15 @@ img {
   color: var(--bg);
 }
 
+.top-bar__label-short {
+  display: none;
+}
+
+/* Mobile Fixed Bottom Footer Menu (hidden on desktop) */
+.mobile-footer-nav {
+  display: none;
+}
+
 /* Main archive container */
 .archive-shell {
   padding-top: var(--topbar-h, 56px);
@@ -1222,12 +1231,7 @@ html[data-kvee-cursor='true'] * {
   }
 }
 
-@media (max-width: 640px) {
-  :root {
-    --topbar-h: 48px;
-    --stack-header-h: 44px;
-  }
-
+@media (max-width: 768px) {
   .top-bar__nav {
     display: none;
   }
@@ -1241,8 +1245,83 @@ html[data-kvee-cursor='true'] * {
     padding: 0 12px;
   }
 
+  .top-bar__label-full {
+    display: none;
+  }
+
+  .top-bar__label-short {
+    display: inline;
+  }
+
   .top-bar__action-btn {
-    padding: 0 12px;
+    padding: 0 11px;
+    font-size: 10px;
+  }
+
+  .mobile-footer-nav {
+    display: flex;
+    align-items: stretch;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 65;
+    background-color: var(--bg);
+    border-top: 1px solid var(--fg);
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .mobile-footer-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mobile-footer-nav__btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 48px;
+    padding: 0 14px;
+    border: 0;
+    border-right: 1px solid var(--fg);
+    background-color: var(--bg);
+    color: var(--fg);
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .mobile-footer-nav__btn:last-child {
+    border-right: 0;
+  }
+
+  .mobile-footer-nav__btn[data-active='true'],
+  .mobile-footer-nav__btn:active {
+    background-color: var(--fg);
+    color: var(--bg);
+  }
+
+  .mobile-footer-nav__idx {
+    opacity: 0.72;
+  }
+
+  .site-footer {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --topbar-h: 48px;
+    --stack-header-h: 44px;
+  }
+
+  .sculpture-intro__switch-btn {
+    padding: 0 10px;
     font-size: 10px;
   }
 

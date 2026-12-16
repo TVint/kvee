@@ -14,12 +14,14 @@ import { SculptureIntro } from './components/SculptureIntro';
 import { Exhibition360Modal } from './components/Exhibition360Modal';
 import { StackingSectionCard } from './components/StackingSectionCard';
 import { ArtworkLightbox } from './components/ArtworkLightbox';
+import { kveeAudio } from './audio/kveeAudio';
 
 export function App() {
   // Default Dark theme strictly enforced per guardrails
   const [theme, setTheme] = useState<ThemeMode>('dark');
   const [showIntro, setShowIntro] = useState<boolean>(true);
   const [showExhibition360, setShowExhibition360] = useState<boolean>(false);
+  const [musicPlaying, setMusicPlaying] = useState<boolean>(false);
   const [activeSectionId, setActiveSectionId] = useState<string>(KVEE_SECTIONS[0].id);
   const [cardScales, setCardScales] = useState<number[]>(() =>
     KVEE_SECTIONS.map(() => 1)
@@ -38,7 +40,28 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'dark' ? '#0A0A0A' : '#F4F4F0');
+    }
   }, [theme]);
+
+  // Sync audio state & gently start soft jazz on first user interaction
+  useEffect(() => {
+    const unsub = kveeAudio.subscribe(setMusicPlaying);
+    const onFirstGesture = () => {
+      kveeAudio.startOnFirstGesture();
+      window.removeEventListener('pointerdown', onFirstGesture);
+      window.removeEventListener('keydown', onFirstGesture);
+    };
+    window.addEventListener('pointerdown', onFirstGesture, { passive: true });
+    window.addEventListener('keydown', onFirstGesture);
+    return () => {
+      unsub();
+      window.removeEventListener('pointerdown', onFirstGesture);
+      window.removeEventListener('keydown', onFirstGesture);
+    };
+  }, []);
 
   // Always start from the very top (01 / GRAFICA) on every page reload
   useEffect(() => {
@@ -49,7 +72,12 @@ export function App() {
   }, []);
 
   const toggleTheme = useCallback(() => {
+    kveeAudio.playUiTick();
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
+
+  const toggleAudio = useCallback(() => {
+    kveeAudio.toggleMusic();
   }, []);
 
   const handleIntroComplete = useCallback(() => {
@@ -60,6 +88,7 @@ export function App() {
 
   // Scroll to the exact natural position of any sticky card using its non-sticky sentinel
   const scrollToSection = useCallback((sectionId: string) => {
+    kveeAudio.playSectionClick();
     const idx = KVEE_SECTIONS.findIndex((s) => s.id === sectionId);
     const sentinel = sentinelRefs.current[sectionId];
     if (idx === -1 || !sentinel) return;
@@ -178,6 +207,7 @@ export function App() {
   const handleSelectArtwork = useCallback(
     (section: KveeSection, artwork: ArtworkItem) => {
       if (!section.artworks) return;
+      kveeAudio.playUiTick();
       const idx = section.artworks.findIndex((a) => a.id === artwork.id);
       setLightbox({
         sectionTitle: section.title,
@@ -197,7 +227,9 @@ export function App() {
       {showIntro && (
         <SculptureIntro
           theme={theme}
+          musicPlaying={musicPlaying}
           onToggleTheme={toggleTheme}
+          onToggleAudio={toggleAudio}
           onComplete={handleIntroComplete}
         />
       )}
@@ -239,14 +271,29 @@ export function App() {
           <button
             type="button"
             className="top-bar__action-btn mono"
-            onClick={() => setShowExhibition360(true)}
+            onClick={toggleAudio}
+            aria-label={musicPlaying ? 'Disattiva musica jazz' : 'Attiva musica jazz'}
           >
-            {KVEE_SITE.exhibition360.buttonLabel} 360°
+            {musicPlaying ? '♪ ON' : '♪ OFF'}
           </button>
           <button
             type="button"
             className="top-bar__action-btn mono"
-            onClick={() => setShowIntro(true)}
+            onClick={() => {
+              kveeAudio.playUiTick();
+              setShowExhibition360(true);
+            }}
+          >
+            <span className="top-bar__label-full">{KVEE_SITE.exhibition360.buttonLabel} 360°</span>
+            <span className="top-bar__label-short">360°</span>
+          </button>
+          <button
+            type="button"
+            className="top-bar__action-btn mono"
+            onClick={() => {
+              kveeAudio.playUiTick();
+              setShowIntro(true);
+            }}
           >
             3D
           </button>
@@ -299,6 +346,21 @@ export function App() {
         <span>{KVEE_SITE.footer.copyright}</span>
         <span>{KVEE_SITE.footer.colophon}</span>
       </footer>
+
+      <nav className="mobile-footer-nav" aria-label="Menu rapido sezioni mobile">
+        {KVEE_SECTIONS.map((sec) => (
+          <button
+            key={sec.id}
+            type="button"
+            className="mobile-footer-nav__btn mono"
+            data-active={activeSectionId === sec.id}
+            onClick={() => scrollToSection(sec.id)}
+          >
+            <span className="mobile-footer-nav__idx">{sec.index}</span>
+            <span>{sec.title}</span>
+          </button>
+        ))}
+      </nav>
 
       {lightbox && (
         <ArtworkLightbox

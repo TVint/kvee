@@ -5,10 +5,13 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { KVEE_SITE, type SculptureConfig, type ThemeMode } from '../data/kvee';
 import { KveeLogo } from './KveeLogo';
+import { kveeAudio } from '../audio/kveeAudio';
 
 interface SculptureIntroProps {
   theme: ThemeMode;
+  musicPlaying: boolean;
   onToggleTheme: () => void;
+  onToggleAudio: () => void;
   onComplete: () => void;
 }
 
@@ -376,7 +379,9 @@ function getMeshMaterialKind(
 
 export function SculptureIntro({
   theme,
+  musicPlaying,
   onToggleTheme,
+  onToggleAudio,
   onComplete,
 }: SculptureIntroProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -401,6 +406,7 @@ export function SculptureIntro({
 
   const handleSelectSculpture = (id: string) => {
     if (status === 'exploding' || id === selectedId) return;
+    kveeAudio.playSectionClick();
     setSelectedId(id);
     try {
       window.localStorage.setItem(SCULPTURE_STORAGE_KEY, id);
@@ -658,6 +664,7 @@ export function SculptureIntro({
       explosionElapsed = 0;
       controls.autoRotate = false;
       controls.enabled = false;
+      kveeAudio.playExplodeSfx();
       setStatus('exploding');
     };
 
@@ -1003,14 +1010,24 @@ export function SculptureIntro({
             );
           })}
         </div>
-        <button
-          type="button"
-          className="top-bar__action-btn mono"
-          onClick={onToggleTheme}
-          aria-label="Toggle Dark and Light theme"
-        >
-          {theme === 'dark' ? 'LIGHT' : 'DARK'}
-        </button>
+        <div className="top-bar__actions">
+          <button
+            type="button"
+            className="top-bar__action-btn mono"
+            onClick={onToggleAudio}
+            aria-label={musicPlaying ? 'Disattiva musica jazz' : 'Attiva musica jazz'}
+          >
+            {musicPlaying ? '♪ ON' : '♪ OFF'}
+          </button>
+          <button
+            type="button"
+            className="top-bar__action-btn mono"
+            onClick={onToggleTheme}
+            aria-label="Toggle Dark and Light theme"
+          >
+            {theme === 'dark' ? 'LIGHT' : 'DARK'}
+          </button>
+        </div>
       </header>
 
       <div ref={containerRef} className="sculpture-intro__canvas-wrap">
