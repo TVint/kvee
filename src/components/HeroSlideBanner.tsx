@@ -21,20 +21,35 @@ function shuffleSlides(items: BannerSlide[]): BannerSlide[] {
 }
 
 export function HeroSlideBanner({ onSelectArtwork }: HeroSlideBannerProps) {
-  const slides = useMemo<BannerSlide[]>(() => {
+  const initialSlides = useMemo<BannerSlide[]>(() => {
     const collected: BannerSlide[] = [];
     for (const section of KVEE_SECTIONS) {
-      if ((section.kind === 'gallery' || section.kind === 'masonry') && section.artworks) {
+      // Strictly exclude GALLERY (masonry) and include only horizontal artworks from main sections
+      if (section.kind === 'gallery' && section.id !== 'gallery' && section.artworks) {
         for (const artwork of section.artworks) {
-          collected.push({ section, artwork });
+          if (artwork.landscape) {
+            collected.push({ section, artwork });
+          }
         }
       }
     }
     return shuffleSlides(collected);
   }, []);
 
+  const [excludedIds, setExcludedIds] = useState<Set<string>>(() => new Set());
+  const slides = useMemo(
+    () => initialSlides.filter((s) => !excludedIds.has(s.artwork.id)),
+    [initialSlides, excludedIds]
+  );
+
   const [currentIdx, setCurrentIdx] = useState(0);
   const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (slides.length > 0 && currentIdx >= slides.length) {
+      setCurrentIdx(0);
+    }
+  }, [slides.length, currentIdx]);
 
   useEffect(() => {
     if (slides.length <= 1 || paused) return;
@@ -50,7 +65,8 @@ export function HeroSlideBanner({ onSelectArtwork }: HeroSlideBannerProps) {
 
   if (slides.length === 0) return null;
 
-  const active = slides[currentIdx];
+  const safeIdx = currentIdx % slides.length;
+  const active = slides[safeIdx];
 
   const goPrev = () => {
     kveeAudio.playUiTick();
@@ -65,13 +81,13 @@ export function HeroSlideBanner({ onSelectArtwork }: HeroSlideBannerProps) {
   return (
     <section
       className="hero-banner"
-      aria-label="Selezione opere KVEE a scorrimento"
+      aria-label="Selezione opere orizzontali KVEE a scorrimento"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
       <div className="hero-banner__stage">
         {slides.map((slide, idx) => {
-          const isCurrent = idx === currentIdx;
+          const isCurrent = idx === safeIdx;
           return (
             <button
               key={`${slide.section.id}-${slide.artwork.id}`}
@@ -88,6 +104,18 @@ export function HeroSlideBanner({ onSelectArtwork }: HeroSlideBannerProps) {
                 loading={idx < 2 ? 'eager' : 'lazy'}
                 decoding="async"
                 className="hero-banner__img"
+                onLoad={(e) => {
+                  const img = e.currentTarget;
+                  // Guard against EXIF-rotated portrait photos
+                  if (img.naturalWidth > 0 && img.naturalHeight >= img.naturalWidth) {
+                    setExcludedIds((prev) => {
+                      if (prev.has(slide.artwork.id)) return prev;
+                      const next = new Set(prev);
+                      next.add(slide.artwork.id);
+                      return next;
+                    });
+                  }
+                }}
               />
             </button>
           );
@@ -97,7 +125,7 @@ export function HeroSlideBanner({ onSelectArtwork }: HeroSlideBannerProps) {
       <div className="hero-banner__bar mono">
         <div className="hero-banner__info">
           <span className="hero-banner__counter">
-            {String(currentIdx + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
+            {String(safeIdx + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
           </span>
           <span className="hero-banner__sep">/</span>
           <span className="hero-banner__section">{active.section.title}</span>

@@ -8,6 +8,7 @@ export interface ArtworkItem {
   medium: string;
   dimensions: string;
   image: string;
+  landscape?: boolean;
   notes?: string;
 }
 
@@ -177,6 +178,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         medium: 'Inchiostro e stampa su carta',
         dimensions: '50 × 70 cm',
         image: assetPath('assets/grafica/2.jpg'),
+        landscape: true,
       },
       {
         id: 'grafica-03',
@@ -186,6 +188,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         medium: 'Segno grafico su supporto rigido',
         dimensions: '70 × 100 cm',
         image: assetPath('assets/grafica/3.jpg'),
+        landscape: true,
       },
       {
         id: 'grafica-04',
@@ -195,6 +198,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         medium: 'Tecnica mista su carta',
         dimensions: '50 × 70 cm',
         image: assetPath('assets/grafica/4.jpg'),
+        landscape: true,
       },
       {
         id: 'grafica-05',
@@ -204,6 +208,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         medium: 'Composizione grafica',
         dimensions: '50 × 70 cm',
         image: assetPath('assets/grafica/5.jpg'),
+        landscape: true,
       },
       {
         id: 'grafica-06',
@@ -250,6 +255,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         medium: 'Tecnica mista su tavola',
         dimensions: '90 × 90 cm',
         image: assetPath('assets/pittura/3.jpg'),
+        landscape: true,
       },
       {
         id: 'pittura-04',
@@ -277,6 +283,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         medium: 'Tecnica mista su tela',
         dimensions: '100 × 120 cm',
         image: assetPath('assets/pittura/6.jpg'),
+        landscape: true,
       },
     ],
   },
@@ -323,6 +330,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         medium: 'Assemblaggio scultoreo',
         dimensions: 'Dimensioni variabili',
         image: assetPath('assets/installazione/4.JPG'),
+        landscape: true,
       },
       {
         id: 'installazione-05',
@@ -341,6 +349,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         medium: 'Installazione scultorea',
         dimensions: 'Dimensioni ambientali',
         image: assetPath('assets/installazione/6.jpg'),
+        landscape: true,
       },
     ],
   },
