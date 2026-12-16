@@ -72,6 +72,17 @@ export interface ManifestoData {
   };
 }
 
+export interface SculptureConfig {
+  id: string;
+  index: string;
+  label: string;
+  title: string;
+  subtitle: string;
+  modelPath: string;
+  referenceImage: string;
+  materialStyle: 'wood' | 'wood-metal';
+}
+
 export type SectionKind = 'manifesto' | 'gallery' | 'bio' | 'shop';
 
 export interface KveeSection {
@@ -98,6 +109,28 @@ export const KVEE_SITE = {
   logoAsset: assetPath('assets/logo.svg'),
   sculptureModelPath: assetPath('models/sculpture.glb'),
   sculptureReferenceImage: assetPath('assets/scultura3D.jpg'),
+  sculptures: [
+    {
+      id: 'scultura-legno',
+      index: '01',
+      label: '01 / LEGNO',
+      title: 'SCULTURA IN LEGNO',
+      subtitle: 'LEGNO INTAGLIATO',
+      modelPath: assetPath('models/sculpture.glb'),
+      referenceImage: assetPath('assets/scultura3D.jpg'),
+      materialStyle: 'wood',
+    },
+    {
+      id: 'argento-metallo',
+      index: '02',
+      label: '02 / ARGENTO',
+      title: 'ARGENTO & LEGNO',
+      subtitle: 'BASE LEGNO / CORPO METALLO',
+      modelPath: assetPath('models/argento.glb'),
+      referenceImage: assetPath('assets/argento3D.jpg'),
+      materialStyle: 'wood-metal',
+    },
+  ] as SculptureConfig[],
   exhibition360: {
     buttonLabel: 'ESPOSIZIONE',
     eyebrow: 'ESPOSIZIONE — VISTA PANORAMICA 360°',

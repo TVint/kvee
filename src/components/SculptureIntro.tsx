@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { KVEE_SITE, type ThemeMode } from '../data/kvee';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { KVEE_SITE, type SculptureConfig, type ThemeMode } from '../data/kvee';
 import { KveeLogo } from './KveeLogo';
 
 interface SculptureIntroProps {
@@ -19,7 +20,7 @@ interface MultiMeshBurstItem {
   rotSpeed: THREE.Vector3;
 }
 
-interface SingleMeshBurstData {
+interface TriangleBurstMeshData {
   mesh: THREE.Mesh;
   basePositions: Float32Array;
   triCentroids: Float32Array;
@@ -31,10 +32,22 @@ interface SingleMeshBurstData {
 
 const CLICK_DRAG_THRESHOLD_PX = 5;
 const EXPLOSION_DURATION_SEC = 1.05;
+const SCULPTURE_STORAGE_KEY = 'kvee_selected_intro_sculpture';
+
+function getInitialSculptureId(): string {
+  try {
+    const saved = window.localStorage.getItem(SCULPTURE_STORAGE_KEY);
+    if (saved && KVEE_SITE.sculptures.some((s) => s.id === saved)) {
+      return saved;
+    }
+  } catch {
+    // Ignore storage access restrictions
+  }
+  return KVEE_SITE.sculptures[0].id;
+}
 
 /**
- * Generates procedural monochromatic wood-grain albedo + tactile bump textures
- * on offscreen canvases (strictly 2-tone compatible, zero external assets).
+ * Generates procedural carved walnut/oak wood albedo + tactile bump textures.
  */
 function createWoodTextures() {
   const size = 512;
@@ -52,7 +65,6 @@ function createWoodTextures() {
   const aImg = aCtx.createImageData(size, size);
   const bImg = bCtx.createImageData(size, size);
 
-  // Deterministic pseudo-noise helper for organic wood fibers
   const hash = (x: number, y: number) => {
     const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
     return s - Math.floor(s);
@@ -63,7 +75,6 @@ function createWoodTextures() {
     for (let x = 0; x < size; x++) {
       const nx = x / size;
 
-      // Multi-octave organic warp for wood rings & grain flow
       const warp1 = Math.sin(ny * Math.PI * 4 + Math.sin(nx * Math.PI * 2) * 1.4) * 0.32;
       const warp2 = Math.sin(ny * Math.PI * 10 + nx * Math.PI * 6) * 0.08;
       const knotDx = nx - 0.36;
@@ -71,7 +82,6 @@ function createWoodTextures() {
       const knotDist = Math.hypot(knotDx, knotDy);
       const knotPull = Math.exp(-knotDist * 7.5) * 0.65;
 
-      // Ring bands + fine longitudinal wood fibers
       const ringPhase = (nx * 13.5 + warp1 + warp2 + knotPull) * Math.PI * 2;
       const rings = 0.5 + 0.5 * Math.sin(ringPhase);
       const sharpRing = Math.pow(rings, 0.58);
@@ -85,17 +95,15 @@ function createWoodTextures() {
           );
       const microPore = hash(x, y >> 2);
 
-      // Combine into rich materic wood height (0..1)
       const woodVal = Math.min(
         1,
         Math.max(0, sharpRing * 0.62 + fineFiber * 0.24 + microPore * 0.14)
       );
 
-      // Albedo: warm carved walnut/oak wood grain (deep dark brown veins -> rich amber-brown ridges)
+      // Warm walnut/oak wood grain
       const r = Math.round(58 + woodVal * 134);
       const g = Math.round(33 + woodVal * 88);
       const b = Math.round(16 + woodVal * 46);
-      // Bump: high-contrast carved ridges & pores
       const bLum = Math.round(Math.pow(woodVal, 1.25) * 255);
 
       const idx = (y * size + x) * 4;
@@ -129,8 +137,81 @@ function createWoodTextures() {
 }
 
 /**
- * Generates clean box-projected UVs when a loaded GLB mesh lacks UV coordinates,
- * ensuring tactile wood grain maps cleanly without stretching.
+ * Generates procedural brushed burnished silver/steel textures for metallic sculpture bodies.
+ */
+function createBrushedMetalTextures() {
+  const size = 512;
+
+  const albedoCanvas = document.createElement('canvas');
+  albedoCanvas.width = size;
+  albedoCanvas.height = size;
+  const aCtx = albedoCanvas.getContext('2d')!;
+
+  const bumpCanvas = document.createElement('canvas');
+  bumpCanvas.width = size;
+  bumpCanvas.height = size;
+  const bCtx = bumpCanvas.getContext('2d')!;
+
+  const aImg = aCtx.createImageData(size, size);
+  const bImg = bCtx.createImageData(size, size);
+
+  const hash = (x: number, y: number) => {
+    const s = Math.sin(x * 91.7 + y * 243.1) * 43758.5453123;
+    return s - Math.floor(s);
+  };
+
+  for (let y = 0; y < size; y++) {
+    const ny = y / size;
+    const rowStreak = hash(17, y);
+    for (let x = 0; x < size; x++) {
+      const nx = x / size;
+      // Subtle forged/burnished patina mottling + directional micro-brushing
+      const patina =
+        0.5 +
+        0.5 *
+          Math.sin(nx * Math.PI * 5 + Math.cos(ny * Math.PI * 4) * 1.3) *
+          Math.cos(ny * Math.PI * 3);
+      const microBrush = hash(x >> 3, y) * 0.55 + rowStreak * 0.45;
+      const val = Math.min(1, Math.max(0, 0.55 + (patina - 0.5) * 0.28 + (microBrush - 0.5) * 0.22));
+
+      // Cool burnished silver tones
+      const r = Math.round(145 + val * 96);
+      const g = Math.round(148 + val * 96);
+      const b = Math.round(154 + val * 94);
+      const rough = Math.round((0.28 + (1 - val) * 0.42) * 255);
+
+      const idx = (y * size + x) * 4;
+      aImg.data[idx] = r;
+      aImg.data[idx + 1] = g;
+      aImg.data[idx + 2] = b;
+      aImg.data[idx + 3] = 255;
+
+      bImg.data[idx] = rough;
+      bImg.data[idx + 1] = rough;
+      bImg.data[idx + 2] = rough;
+      bImg.data[idx + 3] = 255;
+    }
+  }
+
+  aCtx.putImageData(aImg, 0, 0);
+  bCtx.putImageData(bImg, 0, 0);
+
+  const albedoMap = new THREE.CanvasTexture(albedoCanvas);
+  albedoMap.wrapS = THREE.RepeatWrapping;
+  albedoMap.wrapT = THREE.RepeatWrapping;
+  albedoMap.repeat.set(2.0, 2.0);
+  albedoMap.colorSpace = THREE.SRGBColorSpace;
+
+  const roughnessMap = new THREE.CanvasTexture(bumpCanvas);
+  roughnessMap.wrapS = THREE.RepeatWrapping;
+  roughnessMap.wrapT = THREE.RepeatWrapping;
+  roughnessMap.repeat.set(2.0, 2.0);
+
+  return { albedoMap, roughnessMap };
+}
+
+/**
+ * Generates clean box-projected UVs when a loaded GLB mesh lacks UV coordinates.
  */
 function ensureBoxUVs(geometry: THREE.BufferGeometry) {
   if (geometry.getAttribute('uv')) return;
@@ -171,16 +252,25 @@ function ensureBoxUVs(geometry: THREE.BufferGeometry) {
   geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
 }
 
+function isWoodMesh(mesh: THREE.Mesh, style: SculptureConfig['materialStyle']): boolean {
+  if (style === 'wood') return true;
+  const name = mesh.name.toLowerCase();
+  return name.includes('wood') || name.includes('plinth') || name.includes('base');
+}
+
 export function SculptureIntro({
   theme,
   onToggleTheme,
   onComplete,
 }: SculptureIntroProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const [selectedId, setSelectedId] = useState<string>(getInitialSculptureId);
   const [status, setStatus] = useState<'loading' | 'ready' | 'exploding' | 'error'>('loading');
   const [isExiting, setIsExiting] = useState(false);
 
-  // Refs synced with React state for WebGL animation loop
+  const selectedSculpture =
+    KVEE_SITE.sculptures.find((s) => s.id === selectedId) ?? KVEE_SITE.sculptures[0];
+
   const themeRef = useRef<ThemeMode>(theme);
   const triggerExplosionRef = useRef<(() => void) | null>(null);
   const sceneRefs = useRef<{
@@ -190,7 +280,18 @@ export function SculptureIntro({
     fillLight: THREE.DirectionalLight;
     rimLight: THREE.DirectionalLight;
     meshes: THREE.Mesh[];
+    materialStyle: SculptureConfig['materialStyle'];
   } | null>(null);
+
+  const handleSelectSculpture = (id: string) => {
+    if (status === 'exploding' || id === selectedId) return;
+    setSelectedId(id);
+    try {
+      window.localStorage.setItem(SCULPTURE_STORAGE_KEY, id);
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   const applyThemeToScene = (mode: ThemeMode) => {
     const refs = sceneRefs.current;
@@ -199,7 +300,6 @@ export function SculptureIntro({
     const isDark = mode === 'dark';
     refs.scene.background = new THREE.Color(isDark ? 0x0a0a0a : 0xf4f4f0);
 
-    // Sync monochromatic 3D lighting to Dark/Light inversion
     refs.ambient.color.setHex(0xf4f4f0);
     refs.ambient.intensity = isDark ? 0.55 : 0.85;
 
@@ -207,26 +307,40 @@ export function SculptureIntro({
     refs.keyLight.intensity = isDark ? 2.4 : 1.75;
 
     refs.fillLight.color.setHex(0xf4f4f0);
-    refs.fillLight.intensity = isDark ? 1.1 : 0.9;
+    refs.fillLight.intensity = isDark ? 1.15 : 0.9;
 
     refs.rimLight.color.setHex(0xf4f4f0);
-    refs.rimLight.intensity = isDark ? 1.6 : 0.65;
+    refs.rimLight.intensity = isDark ? 1.85 : 0.85;
 
-    // Keep carved brown wood tones balanced & legible across both Dark and Light backgrounds
     const profileWoodTint = isDark ? 0xd8b490 : 0x9e7450;
-    const plinthWoodTint = isDark ? 0xe8c39b : 0xb88658;
-    const emissiveColor = isDark ? 0x1a0e06 : 0x0a0502;
+    const plinthWoodTint = isDark ? 0xe0b284 : 0xa57146;
+    const woodEmissive = isDark ? 0x1a0e06 : 0x0a0502;
+
+    const metalTint = isDark ? 0xdde0e6 : 0xb4b8c0;
+    const metalEmissive = isDark ? 0x101216 : 0x050608;
 
     refs.meshes.forEach((mesh, idx) => {
       const mat = mesh.material;
-      if (mat instanceof THREE.MeshStandardMaterial) {
-        mat.color.setHex(idx === 0 ? profileWoodTint : plinthWoodTint);
-        mat.emissive.setHex(emissiveColor);
+      if (!(mat instanceof THREE.MeshStandardMaterial)) return;
+
+      if (isWoodMesh(mesh, refs.materialStyle)) {
+        mat.color.setHex(
+          refs.materialStyle === 'wood' && idx === 0 ? profileWoodTint : plinthWoodTint
+        );
+        mat.emissive.setHex(woodEmissive);
         mat.metalness = 0.08;
         mat.roughness = isDark ? 0.78 : 0.84;
         mat.bumpScale = isDark ? 0.085 : 0.075;
-        mat.needsUpdate = true;
+        mat.envMapIntensity = 0.35;
+      } else {
+        mat.color.setHex(metalTint);
+        mat.emissive.setHex(metalEmissive);
+        mat.metalness = 0.9;
+        mat.roughness = isDark ? 0.24 : 0.28;
+        mat.bumpScale = 0.018;
+        mat.envMapIntensity = isDark ? 1.35 : 1.1;
       }
+      mat.needsUpdate = true;
     });
   };
 
@@ -241,6 +355,8 @@ export function SculptureIntro({
 
     let disposed = false;
     let rafId = 0;
+    setStatus('loading');
+    setIsExiting(false);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(themeRef.current === 'dark' ? 0x0a0a0a : 0xf4f4f0);
@@ -249,7 +365,7 @@ export function SculptureIntro({
     const height = container.clientHeight || window.innerHeight;
 
     const camera = new THREE.PerspectiveCamera(38, width / height, 0.05, 100);
-    camera.position.set(0.35, 0.2, 4.4);
+    camera.position.set(0.35, 0.22, 4.4);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -259,10 +375,17 @@ export function SculptureIntro({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.06;
     container.appendChild(renderer.domElement);
 
-    // Full 360° OrbitControls
+    // Subtle gallery environment reflection map so burnished metal catches crisp highlights
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    const envRT = pmrem.fromScene(roomEnv, 0.04);
+    scene.environment = envRT.texture;
+    roomEnv.dispose();
+    pmrem.dispose();
+
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
@@ -274,15 +397,14 @@ export function SculptureIntro({
     controls.autoRotate = true;
     controls.autoRotateSpeed = 1.15;
 
-    // Monochromatic gallery lighting rig
     const ambient = new THREE.AmbientLight(0xf4f4f0, 0.55);
     const keyLight = new THREE.DirectionalLight(0xf4f4f0, 2.4);
     keyLight.position.set(3.5, 5.0, 4.5);
 
-    const fillLight = new THREE.DirectionalLight(0xf4f4f0, 1.1);
+    const fillLight = new THREE.DirectionalLight(0xf4f4f0, 1.15);
     fillLight.position.set(-4.0, 1.5, 2.5);
 
-    const rimLight = new THREE.DirectionalLight(0xf4f4f0, 1.6);
+    const rimLight = new THREE.DirectionalLight(0xf4f4f0, 1.85);
     rimLight.position.set(0.0, 3.0, -5.0);
 
     scene.add(ambient, keyLight, fillLight, rimLight);
@@ -291,28 +413,28 @@ export function SculptureIntro({
     scene.add(pivotGroup);
 
     const woodTextures = createWoodTextures();
+    const metalTextures = createBrushedMetalTextures();
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
     woodTextures.albedoMap.anisotropy = maxAniso;
     woodTextures.bumpMap.anisotropy = maxAniso;
+    metalTextures.albedoMap.anisotropy = maxAniso;
+    metalTextures.roughnessMap.anisotropy = maxAniso;
 
     let loadedMeshes: THREE.Mesh[] = [];
     let multiMeshBurst: MultiMeshBurstItem[] = [];
-    let singleMeshBurst: SingleMeshBurstData | null = null;
+    let triangleBursts: TriangleBurstMeshData[] = [];
     let isExploding = false;
     let explosionElapsed = 0;
     let baseModelScale = 1;
+    let rawMaxDim = 1;
 
     const computeViewportScale = (w: number, h: number, maxDim: number) => {
       const aspect = w / Math.max(h, 1);
-      // Viewport-aware normalization: slightly more compact on narrow mobile viewports
-      const targetVisualSize = aspect < 0.85 ? 1.85 : aspect < 1.2 ? 2.15 : 2.35;
+      const targetVisualSize = aspect < 0.85 ? 1.9 : aspect < 1.2 ? 2.2 : 2.45;
       return maxDim > 0 ? targetVisualSize / maxDim : 1;
     };
 
-    let rawMaxDim = 1;
-
-    // Prepare single-mesh non-indexed triangle burst data
-    const prepareSingleMeshBurst = (mesh: THREE.Mesh): SingleMeshBurstData => {
+    const prepareTriangleBurst = (mesh: THREE.Mesh): TriangleBurstMeshData => {
       const nonIndexed = mesh.geometry.index
         ? mesh.geometry.toNonIndexed()
         : mesh.geometry.clone();
@@ -374,14 +496,14 @@ export function SculptureIntro({
       };
     };
 
-    // Prepare multi-mesh radial burst data
     const prepareMultiMeshBurst = (meshes: THREE.Mesh[]): MultiMeshBurstItem[] => {
       return meshes.map((mesh) => {
         const box = new THREE.Box3().setFromObject(mesh);
         const center = box.getCenter(new THREE.Vector3());
-        const dir = center.lengthSq() > 0.0001
-          ? center.clone().normalize()
-          : new THREE.Vector3(Math.random() - 0.5, 0.5, Math.random() - 0.5).normalize();
+        const dir =
+          center.lengthSq() > 0.0001
+            ? center.clone().normalize()
+            : new THREE.Vector3(Math.random() - 0.5, 0.5, Math.random() - 0.5).normalize();
 
         const speed = 2.2 + Math.random() * 2.6;
         return {
@@ -413,10 +535,9 @@ export function SculptureIntro({
 
     triggerExplosionRef.current = startExplosion;
 
-    // Load sculpture strictly from /public/models/
     const loader = new GLTFLoader();
     loader.load(
-      KVEE_SITE.sculptureModelPath,
+      selectedSculpture.modelPath,
       (gltf) => {
         if (disposed) return;
 
@@ -426,18 +547,35 @@ export function SculptureIntro({
         root.traverse((obj) => {
           if (obj instanceof THREE.Mesh) {
             ensureBoxUVs(obj.geometry);
-            obj.material = new THREE.MeshStandardMaterial({
-              color: 0xd8b490,
-              map: woodTextures.albedoMap,
-              bumpMap: woodTextures.bumpMap,
-              bumpScale: 0.085,
-              roughnessMap: woodTextures.bumpMap,
-              metalness: 0.08,
-              roughness: 0.78,
-              side: THREE.DoubleSide,
-              transparent: true,
-              opacity: 1,
-            });
+            const woodPart = isWoodMesh(obj, selectedSculpture.materialStyle);
+
+            obj.material = woodPart
+              ? new THREE.MeshStandardMaterial({
+                  color: 0xd8b490,
+                  map: woodTextures.albedoMap,
+                  bumpMap: woodTextures.bumpMap,
+                  bumpScale: 0.085,
+                  roughnessMap: woodTextures.bumpMap,
+                  metalness: 0.08,
+                  roughness: 0.78,
+                  envMapIntensity: 0.35,
+                  side: THREE.DoubleSide,
+                  transparent: true,
+                  opacity: 1,
+                })
+              : new THREE.MeshStandardMaterial({
+                  color: 0xdde0e6,
+                  map: metalTextures.albedoMap,
+                  bumpMap: metalTextures.roughnessMap,
+                  bumpScale: 0.018,
+                  roughnessMap: metalTextures.roughnessMap,
+                  metalness: 0.9,
+                  roughness: 0.24,
+                  envMapIntensity: 1.35,
+                  side: THREE.DoubleSide,
+                  transparent: true,
+                  opacity: 1,
+                });
             meshes.push(obj);
           }
         });
@@ -459,13 +597,13 @@ export function SculptureIntro({
 
         loadedMeshes = meshes;
 
-        // Support BOTH single-mesh (toNonIndexed triangle burst) and multi-mesh models
-        if (meshes.length === 1) {
-          singleMeshBurst = prepareSingleMeshBurst(meshes[0]);
+        // Use triangle burst for single-mesh or few-mesh models (<= 4), radial burst for rich multi-mesh models
+        if (meshes.length <= 4) {
+          triangleBursts = meshes.map((m) => prepareTriangleBurst(m));
           multiMeshBurst = [];
         } else {
           multiMeshBurst = prepareMultiMeshBurst(meshes);
-          singleMeshBurst = null;
+          triangleBursts = [];
         }
 
         sceneRefs.current = {
@@ -475,6 +613,7 @@ export function SculptureIntro({
           fillLight,
           rimLight,
           meshes: loadedMeshes,
+          materialStyle: selectedSculpture.materialStyle,
         };
         applyThemeToScene(themeRef.current);
         setStatus('ready');
@@ -487,7 +626,6 @@ export function SculptureIntro({
       }
     );
 
-    // Strict drag vs click separation (< 5px threshold)
     const raycaster = new THREE.Raycaster();
     const pointerNdc = new THREE.Vector2();
     let pointerDownPos: { x: number; y: number } | null = null;
@@ -514,7 +652,6 @@ export function SculptureIntro({
       const totalDrift = Math.max(maxPointerDrift, finalDist);
       pointerDownPos = null;
 
-      // Only trigger explosion if strictly below 5px drag threshold
       if (totalDrift < CLICK_DRAG_THRESHOLD_PX && loadedMeshes.length > 0 && !isExploding) {
         const rect = renderer.domElement.getBoundingClientRect();
         pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -543,7 +680,6 @@ export function SculptureIntro({
     };
     window.addEventListener('resize', onResize);
 
-    // Scratch vectors for single-mesh triangle animation
     const clock = new THREE.Clock();
     const tmpVert = new THREE.Vector3();
     const tmpCenter = new THREE.Vector3();
@@ -563,44 +699,46 @@ export function SculptureIntro({
         const eased = 1 - Math.pow(1 - t, 3);
         const fade = Math.max(0, 1 - Math.pow(t, 1.8));
 
-        if (singleMeshBurst) {
-          const {
-            mesh,
-            basePositions,
-            triCentroids,
-            triVelocities,
-            triSpinAxes,
-            triSpinSpeeds,
-            triCount,
-          } = singleMeshBurst;
-          const posAttr = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
-          const arr = posAttr.array as Float32Array;
+        if (triangleBursts.length > 0) {
+          for (const burst of triangleBursts) {
+            const {
+              mesh,
+              basePositions,
+              triCentroids,
+              triVelocities,
+              triSpinAxes,
+              triSpinSpeeds,
+              triCount,
+            } = burst;
+            const posAttr = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
+            const arr = posAttr.array as Float32Array;
 
-          for (let i = 0; i < triCount; i++) {
-            const cIdx = i * 3;
-            tmpCenter.set(triCentroids[cIdx], triCentroids[cIdx + 1], triCentroids[cIdx + 2]);
-            tmpAxis.set(triSpinAxes[cIdx], triSpinAxes[cIdx + 1], triSpinAxes[cIdx + 2]);
-            tmpQuat.setFromAxisAngle(tmpAxis, triSpinSpeeds[i] * eased);
+            for (let i = 0; i < triCount; i++) {
+              const cIdx = i * 3;
+              tmpCenter.set(triCentroids[cIdx], triCentroids[cIdx + 1], triCentroids[cIdx + 2]);
+              tmpAxis.set(triSpinAxes[cIdx], triSpinAxes[cIdx + 1], triSpinAxes[cIdx + 2]);
+              tmpQuat.setFromAxisAngle(tmpAxis, triSpinSpeeds[i] * eased);
 
-            const dx = triVelocities[cIdx] * eased;
-            const dy = triVelocities[cIdx + 1] * eased;
-            const dz = triVelocities[cIdx + 2] * eased;
+              const dx = triVelocities[cIdx] * eased;
+              const dy = triVelocities[cIdx + 1] * eased;
+              const dz = triVelocities[cIdx + 2] * eased;
 
-            for (let v = 0; v < 3; v++) {
-              const pIdx = i * 9 + v * 3;
-              tmpVert
-                .set(basePositions[pIdx], basePositions[pIdx + 1], basePositions[pIdx + 2])
-                .sub(tmpCenter)
-                .applyQuaternion(tmpQuat)
-                .add(tmpCenter);
-              arr[pIdx] = tmpVert.x + dx;
-              arr[pIdx + 1] = tmpVert.y + dy;
-              arr[pIdx + 2] = tmpVert.z + dz;
+              for (let v = 0; v < 3; v++) {
+                const pIdx = i * 9 + v * 3;
+                tmpVert
+                  .set(basePositions[pIdx], basePositions[pIdx + 1], basePositions[pIdx + 2])
+                  .sub(tmpCenter)
+                  .applyQuaternion(tmpQuat)
+                  .add(tmpCenter);
+                arr[pIdx] = tmpVert.x + dx;
+                arr[pIdx + 1] = tmpVert.y + dy;
+                arr[pIdx + 2] = tmpVert.z + dz;
+              }
             }
-          }
-          posAttr.needsUpdate = true;
-          if (mesh.material instanceof THREE.MeshStandardMaterial) {
-            mesh.material.opacity = fade;
+            posAttr.needsUpdate = true;
+            if (mesh.material instanceof THREE.MeshStandardMaterial) {
+              mesh.material.opacity = fade;
+            }
           }
         } else {
           for (const item of multiMeshBurst) {
@@ -655,13 +793,16 @@ export function SculptureIntro({
       });
       woodTextures.albedoMap.dispose();
       woodTextures.bumpMap.dispose();
+      metalTextures.albedoMap.dispose();
+      metalTextures.roughnessMap.dispose();
+      envRT.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
       }
       sceneRefs.current = null;
     };
-  }, [onComplete]);
+  }, [onComplete, selectedSculpture.modelPath, selectedSculpture.materialStyle]);
 
   return (
     <section
@@ -672,18 +813,24 @@ export function SculptureIntro({
         <div className="top-bar__brand" style={{ pointerEvents: 'none' }}>
           <KveeLogo height={20} />
         </div>
-        <div
-          className="mono"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            padding: '0 18px',
-            fontSize: '11px',
-            letterSpacing: '0.14em',
-            textTransform: 'uppercase',
-          }}
-        >
-          {KVEE_SITE.intro.eyebrow}
+        <div className="sculpture-intro__switcher" role="tablist" aria-label="Scegli installazione 3D">
+          {KVEE_SITE.sculptures.map((sc) => {
+            const active = sc.id === selectedSculpture.id;
+            return (
+              <button
+                key={sc.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className="sculpture-intro__switch-btn mono"
+                data-active={active}
+                disabled={status === 'exploding'}
+                onClick={() => handleSelectSculpture(sc.id)}
+              >
+                {sc.label}
+              </button>
+            );
+          })}
         </div>
         <button
           type="button"
@@ -728,7 +875,7 @@ export function SculptureIntro({
               letterSpacing: '0.14em',
             }}
           >
-            <span>UNABLE TO LOAD {KVEE_SITE.sculptureModelPath}</span>
+            <span>UNABLE TO LOAD {selectedSculpture.modelPath}</span>
             <button type="button" className="masthead__btn mono" onClick={onComplete}>
               {KVEE_SITE.intro.skipLabel}
             </button>
@@ -740,11 +887,11 @@ export function SculptureIntro({
               type="button"
               className="sculpture-intro__cta mono"
               onClick={() => triggerExplosionRef.current?.()}
-              aria-label="Explode 3D sculpture and enter archive"
+              aria-label={`Explode ${selectedSculpture.title} and enter archive`}
             >
               <span className="sculpture-intro__cta-label">EXPLODE</span>
               <span className="sculpture-intro__cta-sub" aria-hidden="true">
-                ENTER ARCHIVE ↗
+                {selectedSculpture.title} ↗
               </span>
             </button>
           </div>
@@ -755,7 +902,7 @@ export function SculptureIntro({
         <div className="sculpture-intro__hint">
           <span>{KVEE_SITE.intro.dragHint}</span>
           <span className="sculpture-intro__hint-secondary">/</span>
-          <span className="sculpture-intro__hint-secondary">{KVEE_SITE.intro.clickHint}</span>
+          <span className="sculpture-intro__hint-secondary">{selectedSculpture.subtitle}</span>
         </div>
         <button type="button" className="sculpture-intro__btn" onClick={onComplete}>
           {KVEE_SITE.intro.skipLabel}
