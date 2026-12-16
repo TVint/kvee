@@ -1,29 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * Giant 8-bit pixel-art KVEE arrow cursor on a crisp 16x16 pixel grid.
- * Strictly 2-tone (--fg fill with stepped --bg pixel outline), shapeRendering="crispEdges".
- * Active only on fine-pointer desktop devices; hotspot tip sits at (0, 0).
+ * Giant 8-bit pixel-art KVEE arrow cursor on an exact 16x16 bitmap.
+ * Rendered at 48x48 (3px per pixel) and 64x64 on hover (4px per pixel)
+ * so every pixel block remains perfectly square with zero distortion.
  */
 
-// 16x16 pixel bitmap: '#' = --bg outline, 'X' = --fg fill, '.' = transparent
+// Exact 16x16 classic 45° stepped 8-bit arrow: '#' = --bg outline, 'X' = --fg fill
 const PIXEL_ARROW_16X16 = [
   '##..............',
-  '#X##............',
-  '#XX###..........',
-  '#XXXX###........',
-  '#XXXXXX###......',
-  '#XXXXXXXX###....',
-  '#XXXXXXXXXX###..',
-  '#XXXXXXXXXXXX##.',
-  '#XXXXXXXXXXXXX#.',
-  '#XXXXXX########.',
+  '#X#.............',
+  '#XX#............',
+  '#XXX#...........',
+  '#XXXX#..........',
+  '#XXXXX#.........',
+  '#XXXXXX#........',
+  '#XXXXXXX#.......',
+  '#XXXXXXXX#......',
+  '#XXXXXXXXX#.....',
+  '#XXXXXX####.....',
   '#XXX#XX#........',
   '#XX#.#XX#.......',
   '#X#...#XX#......',
   '##.....#XX#.....',
-  '........#XX#....',
-  '.........###....',
+  '........###.....',
 ];
 
 export function KveeCursor() {
@@ -98,7 +98,8 @@ export function KveeCursor() {
 
   if (!enabled) return null;
 
-  const scale = pressed ? 0.88 : interactive ? 1.16 : 1;
+  // Exact integer pixel multiples of 16: 48px (3x) default, 64px (4x) hover, 48px (3x) pressed
+  const pixelSize = pressed ? 48 : interactive ? 64 : 48;
 
   return (
     <div
@@ -110,17 +111,14 @@ export function KveeCursor() {
       }}
     >
       <svg
-        width="56"
-        height="56"
+        width={pixelSize}
+        height={pixelSize}
         viewBox="0 0 16 16"
         xmlns="http://www.w3.org/2000/svg"
         shapeRendering="crispEdges"
         style={{
           display: 'block',
           imageRendering: 'pixelated',
-          transformOrigin: '0 0',
-          transform: `scale(${scale})`,
-          transition: 'transform 100ms steps(3, end)',
         }}
       >
         {PIXEL_ARROW_16X16.map((row, y) =>
