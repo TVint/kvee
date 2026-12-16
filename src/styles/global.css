@@ -729,6 +729,22 @@ img {
   color: var(--bg);
 }
 
+/* Custom Giant KVEE Cursor — Desktop fine-pointer only */
+html[data-kvee-cursor='true'],
+html[data-kvee-cursor='true'] * {
+  cursor: none !important;
+}
+
+.kvee-cursor {
+  position: fixed;
+  top: -2px;
+  left: -2px;
+  z-index: 10000;
+  pointer-events: none;
+  will-change: transform;
+  transform: translate3d(-200px, -200px, 0);
+}
+
 /* Responsive */
 @media (max-width: 960px) {
   .gallery-grid {
