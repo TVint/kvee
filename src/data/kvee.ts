@@ -80,7 +80,7 @@ export interface SculptureConfig {
   subtitle: string;
   modelPath: string;
   referenceImage: string;
-  materialStyle: 'wood' | 'wood-metal' | 'pumice';
+  materialStyle: 'wood' | 'wood-metal';
 }
 
 export type SectionKind = 'manifesto' | 'gallery' | 'masonry' | 'bio' | 'shop';
@@ -113,9 +113,9 @@ export const KVEE_SITE = {
     {
       id: 'scultura-legno',
       index: '01',
-      label: '01 / MOGANO',
-      title: 'SCULTURA IN MOGANO',
-      subtitle: 'LEGNO MOGANO SATINATO',
+      label: '01 / LEGNO',
+      title: 'SCULTURA IN LEGNO',
+      subtitle: 'LEGNO SCURO',
       modelPath: assetPath('models/sculpture.glb'),
       referenceImage: assetPath('assets/scultura3D.jpg'),
       materialStyle: 'wood',
@@ -124,21 +124,11 @@ export const KVEE_SITE = {
       id: 'argento-metallo',
       index: '02',
       label: '02 / ARGENTO',
-      title: 'ARGENTO & MOGANO',
-      subtitle: 'BASE MOGANO / CORPO METALLO',
+      title: 'ARGENTO & LEGNO',
+      subtitle: 'BASE LEGNO SCURO / CORPO METALLO',
       modelPath: assetPath('models/argento.glb'),
       referenceImage: assetPath('assets/argento3D.jpg'),
       materialStyle: 'wood-metal',
-    },
-    {
-      id: 'dolmen-pomice',
-      index: '03',
-      label: '03 / DOLMEN',
-      title: 'DOLMEN BIFRONTE',
-      subtitle: 'PIETRA POMICE POROSA',
-      modelPath: assetPath('models/dolmen.glb'),
-      referenceImage: assetPath('assets/dolmen3D_1.jpg'),
-      materialStyle: 'pumice',
     },
   ] as SculptureConfig[],
   exhibition360: {
