@@ -40,7 +40,39 @@ export interface ShopPortalData {
   ctaLabel: string;
 }
 
-export type SectionKind = 'gallery' | 'bio' | 'shop';
+export interface ManifestoPillar {
+  index: string;
+  title: string;
+  text: string;
+}
+
+export interface ManifestoCatalogueItem {
+  index: string;
+  title: string;
+  medium: string;
+}
+
+export interface ManifestoData {
+  eyebrow: string;
+  headline: string;
+  pullQuote: string;
+  paragraphs: string[];
+  pillars: ManifestoPillar[];
+  exhibition: {
+    label: string;
+    title: string;
+    paragraphs: string[];
+    note: string;
+  };
+  catalogueLabel: string;
+  catalogue: ManifestoCatalogueItem[];
+  signature: {
+    name: string;
+    role: string;
+  };
+}
+
+export type SectionKind = 'manifesto' | 'gallery' | 'bio' | 'shop';
 
 export interface KveeSection {
   id: string;
@@ -49,6 +81,7 @@ export interface KveeSection {
   subtitle: string;
   yearRange: string;
   kind: SectionKind;
+  manifesto?: ManifestoData;
   artworks?: ArtworkItem[];
   bio?: BioData;
   shop?: ShopPortalData;
@@ -60,8 +93,8 @@ const assetPath = (relativePath: string) =>
 
 export const KVEE_SITE = {
   brand: 'KVEE',
-  artist: 'ENRICO VIANELLO',
-  tagline: 'ARCHIVIO OPERE — GRAFICA / PITTURA / INSTALLAZIONE',
+  artist: 'ENRICO GIOVANNI VIANELLO',
+  tagline: 'ARCHIVIO OPERE — MANIFESTO / GRAFICA / PITTURA / INSTALLAZIONE',
   logoAsset: assetPath('assets/logo.svg'),
   sculptureModelPath: assetPath('models/sculpture.glb'),
   sculptureReferenceImage: assetPath('assets/scultura3D.jpg'),
@@ -73,15 +106,75 @@ export const KVEE_SITE = {
     resetLabel: 'REPLAY 3D INTRO',
   },
   footer: {
-    copyright: '© KVEE — ENRICO VIANELLO',
+    copyright: '© KVEE — ENRICO GIOVANNI VIANELLO',
     colophon: 'SWISS / BRUTALIST ARCHIVE SYSTEM',
   },
 } as const;
 
 export const KVEE_SECTIONS: KveeSection[] = [
   {
-    id: 'grafica',
+    id: 'manifesto',
     index: '01',
+    title: 'MANIFESTO',
+    subtitle: 'AMORE UNIVERSALE E TRASPARENTE',
+    yearRange: 'POETICA',
+    kind: 'manifesto',
+    manifesto: {
+      eyebrow: 'DICHIARAZIONE POETICA — BROCHURE MONOGRAFICA',
+      headline: 'AMORE UNIVERSALE E TRASPARENTE',
+      pullQuote:
+        '«Lo spazio che è vuoto per contenere tutto, è la vera porta in cui avviene la trasmissione.»',
+      paragraphs: [
+        'Mi soffermavo a contemplare il mondo, nel suo andare e venire di file di genti, nel quotidiano della propria esistenza caotica e rumorosa, nell’intreccio di anime e animali che affollano i centri, tra persone che si spostano, si agitano, più o meno consapevoli, con molte perplessità e molte perversità. Ponendomi da filtro ad ascoltare le molte sfaccettature che il genere umano racchiude in se stesso, volevo mescolare le frequenze di suoni che calcano la mente di fuori, a volte striduli, metallici, con il lieve suono di molti animi che si scaldano della propria passione.',
+        'Sono immagini taglienti, istanti presi per rappresentare più caratteristiche espressive nello stesso momento: contrasti, sfumature, dove le forme cambiano a seconda della differente riflessione della luce. Il sottile limbo che divide i corpi è il vasto campo della mutazione, la volontà di essere altra cosa. Lo spazio che è vuoto per contenere tutto, è la vera porta in cui avviene la trasmissione. L’interscambio genera forme nuove, nuovi oggetti verosimili a questa realtà, ma molto più acuti, più accesi, più scintillanti e trasparenti.',
+      ],
+      pillars: [
+        {
+          index: 'M.01',
+          title: 'FILTRO E FREQUENZE',
+          text: 'Ascoltare le molte sfaccettature umane per mescolare i suoni striduli e metallici del quotidiano con il lieve calore degli animi accesi dalla passione.',
+        },
+        {
+          index: 'M.02',
+          title: 'LIMBO E MUTAZIONE',
+          text: 'Immagini taglienti che condensano contrasti e sfumature: il sottile limbo tra i corpi diventa il campo della mutazione e della volontà di essere altra cosa.',
+        },
+        {
+          index: 'M.03',
+          title: 'TRASMISSIONE TRASPARENTE',
+          text: 'Dallo spazio vuoto nasce l’interscambio che genera forme nuove, verosimili alla realtà ma più acute, accese, scintillanti e trasparenti.',
+        },
+      ],
+      exhibition: {
+        label: 'CONTESTO ESPOSITIVO — JESOLO / BIBLIOTECA CIVICA',
+        title: 'Amore universale e trasparente',
+        paragraphs: [
+          'Il Comune di Jesolo in collaborazione con la Biblioteca Civica dedicano una serata all’amore nella settimana di San Valentino: la storia tra Frida Kahlo e Diego Rivera, un amore artistico, totale, una bruciante passione.',
+          'Il gruppo di lettori «Volta la carta» dà voce a questi personaggi e alla loro storia, la musica e il canto danno un suono al loro amore. L’artista Enrico dà l’immagine del discorso con l’allestimento della sua mostra dal titolo «Amore universale e trasparente».',
+        ],
+        note: 'BROCHURE ESPOSITIVA — ALLESTIMENTO, LETTURE, MUSICA E DEGUSTAZIONE DI CIOCCOLATA ORIGINARIA DEL MESSICO',
+      },
+      catalogueLabel: 'INDICE OPERE IN BROCHURE',
+      catalogue: [
+        { index: '01', title: 'Amalgamazione', medium: 'Smalti su telone PVC' },
+        { index: '02', title: 'Satiro di idee', medium: 'Smalti su telone termico' },
+        { index: '03', title: 'L’aura', medium: 'Smalti su telone termico' },
+        { index: '04', title: 'Angelo rapito', medium: 'Tecnica mista su tavola' },
+        { index: '05', title: 'Costellazione di simboli', medium: 'Smalti su telone termico' },
+        { index: '06', title: 'Tutto in piazza', medium: 'Smalti su canvas' },
+        { index: '07', title: 'Il mio eroe', medium: 'Smalti su telone termico' },
+        { index: '08', title: 'Rivelazione', medium: 'Tecnica mista su tavola' },
+        { index: '09', title: 'Il bacio della finge', medium: 'Tecnica mista su tavola' },
+      ],
+      signature: {
+        name: 'ENRICO GIOVANNI VIANELLO',
+        role: 'ARTISTA, PROGETTISTA, MAGO E INVENTORE',
+      },
+    },
+  },
+  {
+    id: 'grafica',
+    index: '02',
     title: 'GRAFICA',
     subtitle: 'SEGNO, STAMPA E COMPOSIZIONE',
     yearRange: '2018 — 2026',
@@ -145,7 +238,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
   },
   {
     id: 'pittura',
-    index: '02',
+    index: '03',
     title: 'PITTURA',
     subtitle: 'SUPERFICI, MATERIA E STRATIFICAZIONI',
     yearRange: '2016 — 2026',
@@ -209,7 +302,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
   },
   {
     id: 'installazione',
-    index: '03',
+    index: '04',
     title: 'INSTALLAZIONE',
     subtitle: 'SPAZIO, SCULTURA E STRUTTURE',
     yearRange: '2007 — 2026',
@@ -273,17 +366,18 @@ export const KVEE_SECTIONS: KveeSection[] = [
   },
   {
     id: 'bio',
-    index: '04',
+    index: '05',
     title: 'BIO',
-    subtitle: 'ENRICO VIANELLO / KVEE',
+    subtitle: 'ENRICO GIOVANNI VIANELLO / KVEE',
     yearRange: 'ARCHIVIO',
     kind: 'bio',
     bio: {
-      artistName: 'Enrico Vianello',
+      artistName: 'Enrico Giovanni Vianello',
       moniker: 'KVEE',
       portrait: assetPath('assets/enricovianello.jpg'),
-      portraitCaption: 'ARCHIVIO FOTOGRAFICO — ENRICO VIANELLO CON STRUTTURA SCULTOREA',
-      lead: 'La ricerca di KVEE (Enrico Vianello) attraversa grafica, pittura e installazione scultorea, indagando il rapporto tra segno rigoroso, materia grezza e occupazione dello spazio.',
+      portraitCaption:
+        'ENRICO GIOVANNI VIANELLO — ARTISTA, PROGETTISTA, MAGO E INVENTORE',
+      lead: 'La ricerca di KVEE (Enrico Giovanni Vianello) attraversa grafica, pittura e installazione scultorea, indagando il rapporto tra segno rigoroso, materia grezza e occupazione dello spazio.',
       paragraphs: [
         'Ogni ciclo di lavoro nasce come un dispositivo strutturale: dalla sintesi bidimensionale della grafica fino alla tensione fisica delle installazioni, il linguaggio mantiene un equilibrio costante tra geometria essenziale e gesto organico.',
         'Questo archivio raccoglie una selezione cronologica di opere e progetti espositivi. I testi biografici definitivi, le schede critiche e il catalogo completo delle mostre possono essere aggiornati direttamente in src/data/kvee.ts.',
@@ -312,20 +406,30 @@ export const KVEE_SECTIONS: KveeSection[] = [
       ],
       contacts: [
         {
-          label: 'STUDIO',
-          value: 'VENEZIA, ITALIA',
+          label: 'WEB',
+          value: 'WWW.KVEE.IT',
+          href: 'https://www.kvee.it',
         },
         {
-          label: 'ARCHIVIO',
-          value: 'INFO@KVEE.STUDIO',
-          href: 'mailto:info@kvee.studio',
+          label: 'MAIL',
+          value: 'INFO@KVEE.IT',
+          href: 'mailto:info@kvee.it',
+        },
+        {
+          label: 'CELL',
+          value: '340 31 34 113',
+          href: 'tel:+393403134113',
+        },
+        {
+          label: 'STUDIO',
+          value: 'VENEZIA / JESOLO, ITALIA',
         },
       ],
     },
   },
   {
     id: 'shop',
-    index: '05',
+    index: '06',
     title: 'SHOP',
     subtitle: 'PIATTAFORMA ESTERNA DEDICATA',
     yearRange: 'IN PREPARAZIONE',

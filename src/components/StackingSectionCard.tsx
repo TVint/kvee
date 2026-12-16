@@ -63,6 +63,97 @@ export function StackingSectionCard({
           </button>
 
           <div className="stack-card__body">
+            {section.kind === 'manifesto' && section.manifesto && (
+              <div className="manifesto-layout">
+                <div className="manifesto-hero">
+                  <div className="manifesto-hero__main">
+                    <span className="manifesto-eyebrow mono">
+                      {section.manifesto.eyebrow}
+                    </span>
+                    <h3 className="manifesto-headline">{section.manifesto.headline}</h3>
+                  </div>
+                  <div className="manifesto-signature">
+                    <span className="manifesto-signature__name">
+                      {section.manifesto.signature.name}
+                    </span>
+                    <span className="manifesto-signature__role mono">
+                      {section.manifesto.signature.role}
+                    </span>
+                  </div>
+                </div>
+
+                <blockquote className="manifesto-quote">
+                  {section.manifesto.pullQuote}
+                </blockquote>
+
+                <div className="manifesto-body-grid">
+                  {section.manifesto.paragraphs.map((paragraph, idx) => (
+                    <div key={idx} className="manifesto-body-col">
+                      <span className="manifesto-col-index mono">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <p className="manifesto-paragraph">{paragraph}</p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="manifesto-pillars">
+                  {section.manifesto.pillars.map((pillar) => (
+                    <div key={pillar.index} className="manifesto-pillar">
+                      <div className="manifesto-pillar__head mono">
+                        <span>{pillar.index}</span>
+                        <span>{pillar.title}</span>
+                      </div>
+                      <p className="manifesto-pillar__text">{pillar.text}</p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="manifesto-lower-grid">
+                  <div className="manifesto-exhibition">
+                    <div className="manifesto-block-label mono">
+                      {section.manifesto.exhibition.label}
+                    </div>
+                    <div className="manifesto-exhibition__body">
+                      <h4 className="manifesto-exhibition__title">
+                        {section.manifesto.exhibition.title}
+                      </h4>
+                      {section.manifesto.exhibition.paragraphs.map((p, i) => (
+                        <p key={i} className="manifesto-exhibition__p">
+                          {p}
+                        </p>
+                      ))}
+                    </div>
+                    <div className="manifesto-exhibition__note mono">
+                      {section.manifesto.exhibition.note}
+                    </div>
+                  </div>
+
+                  <div className="manifesto-catalogue">
+                    <div className="manifesto-block-label mono">
+                      <span>{section.manifesto.catalogueLabel}</span>
+                      <span>{String(section.manifesto.catalogue.length).padStart(2, '0')} OPERE</span>
+                    </div>
+                    <div className="manifesto-catalogue__list">
+                      {section.manifesto.catalogue.map((item) => (
+                        <div key={item.index} className="manifesto-catalogue__row">
+                          <span className="manifesto-catalogue__cell mono">
+                            {item.index}
+                          </span>
+                          <span className="manifesto-catalogue__cell manifesto-catalogue__title">
+                            {item.title}
+                          </span>
+                          <span className="manifesto-catalogue__cell manifesto-catalogue__medium mono">
+                            {item.medium}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {section.kind === 'gallery' && section.artworks && (
               <div className="gallery-grid">
                 {section.artworks.map((work) => (
