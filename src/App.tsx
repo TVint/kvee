@@ -7,6 +7,7 @@ import {
   type ThemeMode,
 } from './data/kvee';
 import { GrainOverlay } from './components/GrainOverlay';
+import { BackgroundParticles } from './components/BackgroundParticles';
 import { KveeCursor } from './components/KveeCursor';
 import { KveeLogo } from './components/KveeLogo';
 import { SculptureIntro } from './components/SculptureIntro';
@@ -132,6 +133,7 @@ export function App() {
   return (
     <>
       <GrainOverlay theme={theme} />
+      <BackgroundParticles theme={theme} />
       <KveeCursor />
 
       {showIntro && (

@@ -2,13 +2,13 @@
 [data-theme='dark'] {
   --bg: #0a0a0a;
   --fg: #f4f4f0;
-  --grain-opacity: 0.14;
+  --grain-opacity: 0.19;
 }
 
 [data-theme='light'] {
   --bg: #f4f4f0;
   --fg: #0a0a0a;
-  --grain-opacity: 0.12;
+  --grain-opacity: 0.17;
 }
 
 /* Strict Swiss/Brutalist Geometry — Global 0px radius, zero shadows, zero blurs */
