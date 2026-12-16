@@ -350,7 +350,6 @@ export const KVEE_SECTIONS: KveeSection[] = [
         medium: 'Installazione scultorea',
         dimensions: 'Dimensioni ambientali',
         image: assetPath('assets/installazione/6.jpg'),
-        landscape: true,
       },
     ],
   },

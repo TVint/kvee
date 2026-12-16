@@ -20,20 +20,39 @@ function shuffleSlides(items: BannerSlide[]): BannerSlide[] {
   return arr;
 }
 
+const SECTION_CYCLE_ORDER = ['grafica', 'pittura', 'installazione'] as const;
+const MIN_HI_RES_WIDTH = 1200;
+
 export function HeroSlideBanner({ onSelectArtwork }: HeroSlideBannerProps) {
   const initialSlides = useMemo<BannerSlide[]>(() => {
-    const collected: BannerSlide[] = [];
+    const pools: Record<string, BannerSlide[]> = {
+      grafica: [],
+      pittura: [],
+      installazione: [],
+    };
+
     for (const section of KVEE_SECTIONS) {
-      // Strictly exclude GALLERY (masonry) and include only horizontal artworks from main sections
-      if (section.kind === 'gallery' && section.id !== 'gallery' && section.artworks) {
-        for (const artwork of section.artworks) {
-          if (artwork.landscape) {
-            collected.push({ section, artwork });
-          }
-        }
+      if (section.id in pools && section.artworks) {
+        const eligible = section.artworks
+          .filter((artwork) => artwork.landscape)
+          .map((artwork) => ({ section, artwork }));
+        pools[section.id] = shuffleSlides(eligible);
       }
     }
-    return shuffleSlides(collected);
+
+    const activeKeys = SECTION_CYCLE_ORDER.filter((key) => pools[key].length > 0);
+    if (activeKeys.length === 0) return [];
+
+    // Build strict alternating sequence: GRAFICA -> PITTURA -> INSTALLAZIONE
+    const maxRounds = Math.max(...activeKeys.map((k) => pools[k].length));
+    const interleaved: BannerSlide[] = [];
+    for (let r = 0; r < maxRounds; r++) {
+      for (const key of activeKeys) {
+        const pool = pools[key];
+        interleaved.push(pool[r % pool.length]);
+      }
+    }
+    return interleaved;
   }, []);
 
   const [excludedIds, setExcludedIds] = useState<Set<string>>(() => new Set());
@@ -81,7 +100,7 @@ export function HeroSlideBanner({ onSelectArtwork }: HeroSlideBannerProps) {
   return (
     <section
       className="hero-banner"
-      aria-label="Selezione opere orizzontali KVEE a scorrimento"
+      aria-label="Selezione opere orizzontali ad alta risoluzione KVEE"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
@@ -90,7 +109,7 @@ export function HeroSlideBanner({ onSelectArtwork }: HeroSlideBannerProps) {
           const isCurrent = idx === safeIdx;
           return (
             <button
-              key={`${slide.section.id}-${slide.artwork.id}`}
+              key={`${idx}-${slide.section.id}-${slide.artwork.id}`}
               type="button"
               className={`hero-banner__slide${isCurrent ? ' hero-banner__slide--active' : ''}`}
               onClick={() => onSelectArtwork(slide.section, slide.artwork)}
@@ -101,13 +120,16 @@ export function HeroSlideBanner({ onSelectArtwork }: HeroSlideBannerProps) {
               <img
                 src={slide.artwork.image}
                 alt={`${slide.artwork.title} — ${slide.section.title}`}
-                loading={idx < 2 ? 'eager' : 'lazy'}
+                loading={idx < 3 ? 'eager' : 'lazy'}
                 decoding="async"
                 className="hero-banner__img"
                 onLoad={(e) => {
                   const img = e.currentTarget;
-                  // Guard against EXIF-rotated portrait photos
-                  if (img.naturalWidth > 0 && img.naturalHeight >= img.naturalWidth) {
+                  // Strictly enforce horizontal + high-resolution (>= 1200px wide)
+                  if (
+                    img.naturalWidth < MIN_HI_RES_WIDTH ||
+                    img.naturalHeight >= img.naturalWidth
+                  ) {
                     setExcludedIds((prev) => {
                       if (prev.has(slide.artwork.id)) return prev;
                       const next = new Set(prev);
