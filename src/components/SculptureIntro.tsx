@@ -32,6 +32,143 @@ interface SingleMeshBurstData {
 const CLICK_DRAG_THRESHOLD_PX = 5;
 const EXPLOSION_DURATION_SEC = 1.05;
 
+/**
+ * Generates procedural monochromatic wood-grain albedo + tactile bump textures
+ * on offscreen canvases (strictly 2-tone compatible, zero external assets).
+ */
+function createWoodTextures() {
+  const size = 512;
+
+  const albedoCanvas = document.createElement('canvas');
+  albedoCanvas.width = size;
+  albedoCanvas.height = size;
+  const aCtx = albedoCanvas.getContext('2d')!;
+
+  const bumpCanvas = document.createElement('canvas');
+  bumpCanvas.width = size;
+  bumpCanvas.height = size;
+  const bCtx = bumpCanvas.getContext('2d')!;
+
+  const aImg = aCtx.createImageData(size, size);
+  const bImg = bCtx.createImageData(size, size);
+
+  // Deterministic pseudo-noise helper for organic wood fibers
+  const hash = (x: number, y: number) => {
+    const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+    return s - Math.floor(s);
+  };
+
+  for (let y = 0; y < size; y++) {
+    const ny = y / size;
+    for (let x = 0; x < size; x++) {
+      const nx = x / size;
+
+      // Multi-octave organic warp for wood rings & grain flow
+      const warp1 = Math.sin(ny * Math.PI * 4 + Math.sin(nx * Math.PI * 2) * 1.4) * 0.32;
+      const warp2 = Math.sin(ny * Math.PI * 10 + nx * Math.PI * 6) * 0.08;
+      const knotDx = nx - 0.36;
+      const knotDy = (ny - 0.54) * 0.45;
+      const knotDist = Math.hypot(knotDx, knotDy);
+      const knotPull = Math.exp(-knotDist * 7.5) * 0.65;
+
+      // Ring bands + fine longitudinal wood fibers
+      const ringPhase = (nx * 13.5 + warp1 + warp2 + knotPull) * Math.PI * 2;
+      const rings = 0.5 + 0.5 * Math.sin(ringPhase);
+      const sharpRing = Math.pow(rings, 0.58);
+
+      const fineFiber =
+        0.5 +
+        0.5 *
+          Math.sin(
+            (nx * 96 + Math.sin(ny * Math.PI * 6) * 1.6 + hash(x >> 1, y >> 3) * 0.35) *
+              Math.PI
+          );
+      const microPore = hash(x, y >> 2);
+
+      // Combine into rich materic wood height (0..1)
+      const woodVal = Math.min(
+        1,
+        Math.max(0, sharpRing * 0.62 + fineFiber * 0.24 + microPore * 0.14)
+      );
+
+      // Albedo: monochromatic tonal range preserving dark veins & light ridges
+      const aLum = Math.round(92 + woodVal * 158);
+      // Bump: high-contrast carved ridges & pores
+      const bLum = Math.round(Math.pow(woodVal, 1.25) * 255);
+
+      const idx = (y * size + x) * 4;
+      aImg.data[idx] = aLum;
+      aImg.data[idx + 1] = aLum;
+      aImg.data[idx + 2] = aLum;
+      aImg.data[idx + 3] = 255;
+
+      bImg.data[idx] = bLum;
+      bImg.data[idx + 1] = bLum;
+      bImg.data[idx + 2] = bLum;
+      bImg.data[idx + 3] = 255;
+    }
+  }
+
+  aCtx.putImageData(aImg, 0, 0);
+  bCtx.putImageData(bImg, 0, 0);
+
+  const albedoMap = new THREE.CanvasTexture(albedoCanvas);
+  albedoMap.wrapS = THREE.RepeatWrapping;
+  albedoMap.wrapT = THREE.RepeatWrapping;
+  albedoMap.repeat.set(1.6, 1.6);
+  albedoMap.colorSpace = THREE.SRGBColorSpace;
+
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  bumpMap.wrapS = THREE.RepeatWrapping;
+  bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(1.6, 1.6);
+
+  return { albedoMap, bumpMap };
+}
+
+/**
+ * Generates clean box-projected UVs when a loaded GLB mesh lacks UV coordinates,
+ * ensuring tactile wood grain maps cleanly without stretching.
+ */
+function ensureBoxUVs(geometry: THREE.BufferGeometry) {
+  if (geometry.getAttribute('uv')) return;
+  const pos = geometry.getAttribute('position');
+  if (!pos) return;
+
+  if (!geometry.getAttribute('normal')) {
+    geometry.computeVertexNormals();
+  }
+  const norm = geometry.getAttribute('normal');
+  const uvs = new Float32Array(pos.count * 2);
+
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const ax = Math.abs(norm.getX(i));
+    const ay = Math.abs(norm.getY(i));
+    const az = Math.abs(norm.getZ(i));
+
+    let u = 0;
+    let v = 0;
+    if (ax >= ay && ax >= az) {
+      u = z * 0.85;
+      v = y * 0.85;
+    } else if (ay >= ax && ay >= az) {
+      u = x * 0.85;
+      v = z * 0.85;
+    } else {
+      u = x * 0.85;
+      v = y * 0.85;
+    }
+
+    uvs[i * 2] = u;
+    uvs[i * 2 + 1] = v;
+  }
+
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+}
+
 export function SculptureIntro({
   theme,
   onToggleTheme,
@@ -73,17 +210,19 @@ export function SculptureIntro({
     refs.rimLight.color.setHex(0xf4f4f0);
     refs.rimLight.intensity = isDark ? 1.6 : 0.65;
 
-    // Keep sculpture material strictly monochromatic & high-contrast against bg
-    const targetColor = isDark ? 0xeaeae6 : 0x161616;
-    const emissiveColor = isDark ? 0x111110 : 0x000000;
+    // Keep tactile wood material strictly monochromatic & high-contrast against bg
+    const targetColor = isDark ? 0xeaeae6 : 0x3a3a37;
+    const secondaryColor = isDark ? 0xc8c8c4 : 0x2a2a28;
+    const emissiveColor = isDark ? 0x0f0f0e : 0x000000;
 
     refs.meshes.forEach((mesh, idx) => {
       const mat = mesh.material;
       if (mat instanceof THREE.MeshStandardMaterial) {
-        mat.color.setHex(idx === 0 ? targetColor : isDark ? 0xc8c8c4 : 0x262626);
+        mat.color.setHex(idx === 0 ? targetColor : secondaryColor);
         mat.emissive.setHex(emissiveColor);
-        mat.metalness = isDark ? 0.42 : 0.25;
-        mat.roughness = isDark ? 0.38 : 0.55;
+        mat.metalness = 0.06;
+        mat.roughness = isDark ? 0.82 : 0.88;
+        mat.bumpScale = isDark ? 0.075 : 0.065;
         mat.needsUpdate = true;
       }
     });
@@ -148,6 +287,11 @@ export function SculptureIntro({
 
     const pivotGroup = new THREE.Group();
     scene.add(pivotGroup);
+
+    const woodTextures = createWoodTextures();
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    woodTextures.albedoMap.anisotropy = maxAniso;
+    woodTextures.bumpMap.anisotropy = maxAniso;
 
     let loadedMeshes: THREE.Mesh[] = [];
     let multiMeshBurst: MultiMeshBurstItem[] = [];
@@ -279,10 +423,15 @@ export function SculptureIntro({
 
         root.traverse((obj) => {
           if (obj instanceof THREE.Mesh) {
+            ensureBoxUVs(obj.geometry);
             obj.material = new THREE.MeshStandardMaterial({
               color: 0xeaeae6,
-              metalness: 0.42,
-              roughness: 0.38,
+              map: woodTextures.albedoMap,
+              bumpMap: woodTextures.bumpMap,
+              bumpScale: 0.075,
+              roughnessMap: woodTextures.bumpMap,
+              metalness: 0.06,
+              roughness: 0.82,
               side: THREE.DoubleSide,
               transparent: true,
               opacity: 1,
@@ -502,6 +651,8 @@ export function SculptureIntro({
           m.material.dispose();
         }
       });
+      woodTextures.albedoMap.dispose();
+      woodTextures.bumpMap.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);

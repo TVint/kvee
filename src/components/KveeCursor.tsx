@@ -1,10 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * Giant KVEE-style brutalist arrow cursor.
- * Strictly 2-tone (--fg fill with --bg mitered outline for contrast over photos & dark/light bg).
+ * Giant 8-bit pixel-art KVEE arrow cursor on a crisp 16x16 pixel grid.
+ * Strictly 2-tone (--fg fill with stepped --bg pixel outline), shapeRendering="crispEdges".
  * Active only on fine-pointer desktop devices; hotspot tip sits at (0, 0).
  */
+
+// 16x16 pixel bitmap: '#' = --bg outline, 'X' = --fg fill, '.' = transparent
+const PIXEL_ARROW_16X16 = [
+  '##..............',
+  '#X##............',
+  '#XX###..........',
+  '#XXXX###........',
+  '#XXXXXX###......',
+  '#XXXXXXXX###....',
+  '#XXXXXXXXXX###..',
+  '#XXXXXXXXXXXX##.',
+  '#XXXXXXXXXXXXX#.',
+  '#XXXXXX########.',
+  '#XXX#XX#........',
+  '#XX#.#XX#.......',
+  '#X#...#XX#......',
+  '##.....#XX#.....',
+  '........#XX#....',
+  '.........###....',
+];
+
 export function KveeCursor() {
   const cursorRef = useRef<HTMLDivElement | null>(null);
   const [enabled, setEnabled] = useState(false);
@@ -77,7 +98,7 @@ export function KveeCursor() {
 
   if (!enabled) return null;
 
-  const scale = pressed ? 0.86 : interactive ? 1.18 : 1;
+  const scale = pressed ? 0.88 : interactive ? 1.16 : 1;
 
   return (
     <div
@@ -89,35 +110,34 @@ export function KveeCursor() {
       }}
     >
       <svg
-        width="54"
-        height="54"
-        viewBox="0 0 64 64"
-        fill="none"
+        width="56"
+        height="56"
+        viewBox="0 0 16 16"
         xmlns="http://www.w3.org/2000/svg"
+        shapeRendering="crispEdges"
         style={{
           display: 'block',
-          transformOrigin: '2px 2px',
+          imageRendering: 'pixelated',
+          transformOrigin: '0 0',
           transform: `scale(${scale})`,
-          transition: 'transform 120ms cubic-bezier(0.2, 0, 0, 1)',
+          transition: 'transform 100ms steps(3, end)',
         }}
       >
-        {/* Giant angular brutalist arrow silhouette inspired by KVEE Logo.svg */}
-        <polygon
-          points="2,2 56,20 35,28 58,51 47,62 24,39 16,58"
-          fill="var(--fg)"
-          stroke="var(--bg)"
-          strokeWidth="2.5"
-          strokeLinejoin="miter"
-        />
-        {/* Brutalist KVEE bar notches echoing the two rects in Logo.svg */}
-        <polygon
-          points="41,38 49,38 54,43 46,43"
-          fill="var(--bg)"
-        />
-        <polygon
-          points="47,45 55,45 59,49 51,49"
-          fill="var(--bg)"
-        />
+        {PIXEL_ARROW_16X16.map((row, y) =>
+          Array.from(row).map((cell, x) => {
+            if (cell === '.') return null;
+            return (
+              <rect
+                key={`${x}-${y}`}
+                x={x}
+                y={y}
+                width={1}
+                height={1}
+                fill={cell === 'X' ? 'var(--fg)' : 'var(--bg)'}
+              />
+            );
+          })
+        )}
       </svg>
     </div>
   );
