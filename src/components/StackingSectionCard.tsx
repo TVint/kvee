@@ -32,19 +32,9 @@ export function StackingSectionCard({
     ...(stickyTop !== undefined ? { '--card-sticky-top': `${Math.round(stickyTop)}px` } : {}),
   } as CSSProperties;
 
-  const headerToneClass =
-    section.kind === 'masonry'
-      ? ' stack-card__header--contrast'
-      : section.kind === 'bio'
-        ? ' stack-card__header--graphite'
-        : '';
-
-  const cardToneClass =
-    section.kind === 'masonry'
-      ? ' stack-card--contrast'
-      : section.kind === 'bio'
-        ? ' stack-card--graphite'
-        : '';
+  const isGraphite = section.kind === 'masonry' || section.kind === 'bio';
+  const headerToneClass = isGraphite ? ' stack-card__header--graphite' : '';
+  const cardToneClass = isGraphite ? ' stack-card--graphite' : '';
 
   return (
     <>

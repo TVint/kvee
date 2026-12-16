@@ -751,7 +751,7 @@ img {
   text-transform: uppercase;
 }
 
-/* Masonry Grid on Contrast Inverted Background */
+/* Masonry Grid on Graphite Background */
 .masonry-grid {
   column-count: 3;
   column-gap: 18px;
@@ -766,16 +766,16 @@ img {
   flex-direction: column;
   padding: 0;
   text-align: left;
-  background-color: var(--fg);
-  color: var(--bg);
-  border: 1px solid var(--bg);
+  background-color: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--fg);
 }
 
 .masonry-card__frame {
   width: 100%;
   overflow: hidden;
-  border-bottom: 1px solid var(--bg);
-  background-color: var(--fg);
+  border-bottom: 1px solid var(--fg);
+  background-color: var(--bg);
 }
 
 .masonry-card__img {
@@ -810,8 +810,8 @@ img {
 }
 
 .masonry-card:hover .masonry-card__meta {
-  background-color: var(--bg);
-  color: var(--fg);
+  background-color: var(--fg);
+  color: var(--bg);
 }
 
 /* Bio Layout */
