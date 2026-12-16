@@ -108,6 +108,7 @@ export const KVEE_SITE = {
   artist: 'ENRICO GIOVANNI VIANELLO',
   tagline: 'ARCHIVIO OPERE — MANIFESTO / GRAFICA / PITTURA / INSTALLAZIONE',
   logoAsset: assetPath('assets/logo.svg'),
+  backgroundTexture: assetPath('assets/bg.jpg'),
   sculptureModelPath: assetPath('models/sculpture.glb'),
   sculptureReferenceImage: assetPath('assets/scultura3D.jpg'),
   sculptures: [

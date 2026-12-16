@@ -41,6 +41,10 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.style.setProperty(
+      '--kvee-bg-image',
+      `url("${KVEE_SITE.backgroundTexture}")`
+    );
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
       metaTheme.setAttribute('content', theme === 'dark' ? '#0A0A0A' : '#F4F4F0');

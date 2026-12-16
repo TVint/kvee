@@ -175,10 +175,35 @@ img {
   display: none;
 }
 
-/* Main archive container */
+/* Main archive container with KVEE artwork background texture */
 .archive-shell {
+  position: relative;
   padding-top: var(--topbar-h, 56px);
   background-color: var(--bg);
+}
+
+.archive-shell::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: var(--kvee-bg-image);
+  background-repeat: repeat;
+  background-size: 620px auto;
+  background-position: center top;
+  mix-blend-mode: screen;
+  opacity: 0.28;
+}
+
+[data-theme='light'] .archive-shell::before {
+  mix-blend-mode: multiply;
+  opacity: 0.14;
+}
+
+.archive-shell > * {
+  position: relative;
+  z-index: 1;
 }
 
 /* Masthead block above sticky stack */
@@ -358,6 +383,8 @@ img {
 }
 
 .stack-card {
+  position: relative;
+  isolation: isolate;
   background-color: var(--bg);
   color: var(--fg);
   border: 1px solid var(--fg);
@@ -365,6 +392,31 @@ img {
   min-height: calc(100vh - var(--topbar-h, 56px) - ((var(--card-index, 0) + 1) * (var(--stack-header-h, 52px) - 1px)) - 24px);
   display: flex;
   flex-direction: column;
+}
+
+.stack-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: var(--kvee-bg-image);
+  background-repeat: repeat;
+  background-size: 620px auto;
+  background-position: center top;
+  mix-blend-mode: screen;
+  opacity: 0.24;
+}
+
+[data-theme='light'] .stack-card::before,
+.stack-card--graphite::before {
+  mix-blend-mode: multiply;
+  opacity: 0.12;
+}
+
+.stack-card__body {
+  position: relative;
+  z-index: 1;
 }
 
 .stack-card__header:hover {
