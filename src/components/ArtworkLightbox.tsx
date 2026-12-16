@@ -51,7 +51,14 @@ export function ArtworkLightbox({
         </button>
       </header>
 
-      <div className="lightbox-stage">
+      <div
+        className="lightbox-stage"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) {
+            onClose();
+          }
+        }}
+      >
         <img
           src={current.image}
           alt={current.title}
