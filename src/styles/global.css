@@ -230,6 +230,98 @@ img {
   color: var(--bg);
 }
 
+/* Full-Width Random Slide Banner above 01 GRAFICA */
+.hero-banner {
+  width: 100%;
+  border-bottom: 1px solid var(--fg);
+  background-color: var(--bg);
+}
+
+.hero-banner__stage {
+  position: relative;
+  width: 100%;
+  height: clamp(280px, 52vh, 560px);
+  overflow: hidden;
+  background-color: var(--bg);
+}
+
+.hero-banner__slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background-color: var(--bg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 520ms ease;
+}
+
+.hero-banner__slide--active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.hero-banner__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.hero-banner__bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: stretch;
+  border-top: 1px solid var(--fg);
+  background-color: var(--bg);
+  color: var(--fg);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.hero-banner__info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.hero-banner__section {
+  font-weight: 600;
+}
+
+.hero-banner__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-banner__controls {
+  display: flex;
+  align-items: stretch;
+}
+
+.hero-banner__btn {
+  padding: 0 18px;
+  border: 0;
+  border-left: 1px solid var(--fg);
+  background-color: var(--bg);
+  color: var(--fg);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.hero-banner__btn:hover {
+  background-color: var(--fg);
+  color: var(--bg);
+}
+
 /* Sticky Stacking Cards System */
 .stack-container {
   position: relative;
@@ -1322,6 +1414,25 @@ html[data-kvee-cursor='true'] * {
 
   .sculpture-intro__switch-btn {
     padding: 0 10px;
+    font-size: 10px;
+  }
+
+  .hero-banner__stage {
+    height: clamp(220px, 40vh, 340px);
+  }
+
+  .hero-banner__info {
+    padding: 10px 12px;
+    font-size: 10px;
+    gap: 8px;
+  }
+
+  .hero-banner__hide-mobile {
+    display: none;
+  }
+
+  .hero-banner__btn {
+    padding: 0 12px;
     font-size: 10px;
   }
 

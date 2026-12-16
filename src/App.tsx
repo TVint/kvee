@@ -12,6 +12,7 @@ import { KveeCursor } from './components/KveeCursor';
 import { KveeLogo } from './components/KveeLogo';
 import { SculptureIntro } from './components/SculptureIntro';
 import { Exhibition360Modal } from './components/Exhibition360Modal';
+import { HeroSlideBanner } from './components/HeroSlideBanner';
 import { StackingSectionCard } from './components/StackingSectionCard';
 import { ArtworkLightbox } from './components/ArtworkLightbox';
 import { kveeAudio } from './audio/kveeAudio';
@@ -320,6 +321,8 @@ export function App() {
             <p className="masthead__tagline mono">{KVEE_SITE.tagline}</p>
           </div>
         </section>
+
+        <HeroSlideBanner onSelectArtwork={handleSelectArtwork} />
 
         <div className="stack-container">
           {KVEE_SECTIONS.map((section, index) => (
