@@ -40,12 +40,22 @@ export function App() {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
+  // Always start from the very top (01 / GRAFICA) on every page reload
+  useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, []);
+
   const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
   const handleIntroComplete = useCallback(() => {
     setShowIntro(false);
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    setActiveSectionId(KVEE_SECTIONS[0].id);
   }, []);
 
   // Scroll to the exact natural position of any sticky card using its non-sticky sentinel

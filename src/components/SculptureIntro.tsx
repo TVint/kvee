@@ -35,14 +35,6 @@ const EXPLOSION_DURATION_SEC = 1.05;
 const SCULPTURE_STORAGE_KEY = 'kvee_selected_intro_sculpture';
 
 function getInitialSculptureId(): string {
-  try {
-    const saved = window.localStorage.getItem(SCULPTURE_STORAGE_KEY);
-    if (saved && KVEE_SITE.sculptures.some((s) => s.id === saved)) {
-      return saved;
-    }
-  } catch {
-    // Ignore storage access restrictions
-  }
   return KVEE_SITE.sculptures[0].id;
 }
 
