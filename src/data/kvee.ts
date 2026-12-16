@@ -199,7 +199,6 @@ export const KVEE_SECTIONS: KveeSection[] = [
         medium: 'Tecnica mista su carta',
         dimensions: '50 × 70 cm',
         image: assetPath('assets/grafica/4.jpg'),
-        landscape: true,
       },
       {
         id: 'grafica-05',
@@ -219,6 +218,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         medium: 'Tecnica mista su carta',
         dimensions: '50 × 70 cm',
         image: assetPath('assets/grafica/6.jpg'),
+        landscape: true,
       },
     ],
   },
