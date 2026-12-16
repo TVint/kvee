@@ -239,10 +239,133 @@ function ensureBoxUVs(geometry: THREE.BufferGeometry) {
   geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
 }
 
+/**
+ * Draws the exact official KVEE logo paths (from public/assets/logo.svg, viewBox 450x188)
+ * onto a 2D canvas context.
+ */
+function drawKveeLogoPath(ctx: CanvasRenderingContext2D) {
+  const poly1: [number, number][] = [
+    [65.5, 94.65],
+    [88.49, 64],
+    [130.07, 64],
+    [103.18, 97.65],
+    [140.06, 155],
+    [184.88, 155],
+    [140.15, 64],
+    [179.46, 64],
+    [196.34, 115],
+    [213.42, 64],
+    [250.1, 64],
+    [213.44, 155.26],
+    [321.5, 155.14],
+    [321.5, 128],
+    [259.5, 128],
+    [259.5, 103],
+    [321.5, 103],
+    [321.5, 88],
+    [260.5, 88],
+    [260.5, 64],
+    [321.5, 64],
+    [321.5, 33],
+    [65.5, 33],
+  ];
+  const poly2: [number, number][] = [
+    [67.5, 134.55],
+    [67.5, 155],
+    [103.39, 155],
+    [81.21, 120.93],
+  ];
+
+  ctx.beginPath();
+  poly1.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  poly2.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillRect(348.5, 68, 48, 17);
+  ctx.fillRect(348.5, 103, 48, 24);
+}
+
+/**
+ * Generates fire-branded (pyrography) KVEE logo textures:
+ * - Soft toasted scorch halo around the mark
+ * - Deep charred carbon core inside the exact logo geometry
+ * - Recessed negative bump map for realistic burned-in depth under grazing light
+ */
+function createFireBrandTextures() {
+  const width = 1024;
+  const height = 512;
+
+  const colorCanvas = document.createElement('canvas');
+  colorCanvas.width = width;
+  colorCanvas.height = height;
+  const cCtx = colorCanvas.getContext('2d')!;
+
+  const bumpCanvas = document.createElement('canvas');
+  bumpCanvas.width = width;
+  bumpCanvas.height = height;
+  const bCtx = bumpCanvas.getContext('2d')!;
+
+  bCtx.fillStyle = '#e8e8e8';
+  bCtx.fillRect(0, 0, width, height);
+
+  const scale = 1.85;
+  const offsetX = (width - 450 * scale) * 0.5;
+  const offsetY = (height - 188 * scale) * 0.5;
+
+  // 1. Wide warm toasted scorch halo
+  cCtx.save();
+  cCtx.translate(offsetX, offsetY);
+  cCtx.scale(scale, scale);
+  cCtx.filter = 'blur(14px)';
+  cCtx.fillStyle = 'rgba(42, 16, 5, 0.72)';
+  drawKveeLogoPath(cCtx);
+  cCtx.restore();
+
+  // 2. Tighter dark burn rim
+  cCtx.save();
+  cCtx.translate(offsetX, offsetY);
+  cCtx.scale(scale, scale);
+  cCtx.filter = 'blur(5px)';
+  cCtx.fillStyle = 'rgba(20, 8, 2, 0.9)';
+  drawKveeLogoPath(cCtx);
+  cCtx.restore();
+
+  // 3. Crisp deep charred carbon brand core
+  cCtx.save();
+  cCtx.translate(offsetX, offsetY);
+  cCtx.scale(scale, scale);
+  cCtx.filter = 'blur(0.8px)';
+  cCtx.fillStyle = 'rgba(8, 3, 1, 0.96)';
+  drawKveeLogoPath(cCtx);
+  cCtx.restore();
+
+  // 4. Recessed pyrography bump groove
+  bCtx.save();
+  bCtx.translate(offsetX, offsetY);
+  bCtx.scale(scale, scale);
+  bCtx.filter = 'blur(2.5px)';
+  bCtx.fillStyle = '#141414';
+  drawKveeLogoPath(bCtx);
+  bCtx.restore();
+
+  const albedoMap = new THREE.CanvasTexture(colorCanvas);
+  albedoMap.colorSpace = THREE.SRGBColorSpace;
+
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+
+  return { albedoMap, bumpMap };
+}
+
 function getMeshMaterialKind(
   mesh: THREE.Mesh,
   style: SculptureConfig['materialStyle']
-): 'wood' | 'metal' {
+): 'wood' | 'metal' | 'brand' {
+  if (mesh.name === 'KveeFireBrand') return 'brand';
   if (style === 'wood') return 'wood';
   const name = mesh.name.toLowerCase();
   if (name.includes('wood') || name.includes('plinth') || name.includes('base')) {
@@ -317,7 +440,14 @@ export function SculptureIntro({
       if (!(mat instanceof THREE.MeshStandardMaterial)) return;
 
       const kind = getMeshMaterialKind(mesh, refs.materialStyle);
-      if (kind === 'wood') {
+      if (kind === 'brand') {
+        mat.color.setHex(0xffffff);
+        mat.emissive.setHex(0x000000);
+        mat.metalness = 0.0;
+        mat.roughness = 0.96;
+        mat.bumpScale = 0.08;
+        mat.envMapIntensity = 0.08;
+      } else if (kind === 'wood') {
         mat.color.setHex(
           refs.materialStyle === 'wood' && idx === 0 ? profileWoodTint : plinthWoodTint
         );
@@ -409,11 +539,14 @@ export function SculptureIntro({
 
     const woodTextures = createWoodTextures();
     const metalTextures = createBrushedMetalTextures();
+    const fireBrandTextures = createFireBrandTextures();
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
     woodTextures.albedoMap.anisotropy = maxAniso;
     woodTextures.bumpMap.anisotropy = maxAniso;
     metalTextures.albedoMap.anisotropy = maxAniso;
     metalTextures.roughnessMap.anisotropy = maxAniso;
+    fireBrandTextures.albedoMap.anisotropy = maxAniso;
+    fireBrandTextures.bumpMap.anisotropy = maxAniso;
 
     let loadedMeshes: THREE.Mesh[] = [];
     let multiMeshBurst: MultiMeshBurstItem[] = [];
@@ -582,6 +715,45 @@ export function SculptureIntro({
         const size = box.getSize(new THREE.Vector3());
         const center = box.getCenter(new THREE.Vector3());
         rawMaxDim = Math.max(size.x, size.y, size.z, 0.001);
+
+        // Stamp fire-branded KVEE logo directly onto the underside of the wooden base
+        const baseWoodMesh =
+          meshes.find((m) => {
+            const n = m.name.toLowerCase();
+            return n.includes('pedestalcore') || n.includes('baseplinth') || n.includes('plinth');
+          }) ?? meshes[meshes.length - 1];
+
+        if (baseWoodMesh) {
+          const baseBox = new THREE.Box3().setFromObject(baseWoodMesh);
+          const baseSize = baseBox.getSize(new THREE.Vector3());
+          const baseCenter = baseBox.getCenter(new THREE.Vector3());
+          const brandW = Math.min(baseSize.x * 0.62, baseSize.z * 1.15);
+          const brandH = brandW * (512 / 1024);
+
+          const brandGeo = new THREE.PlaneGeometry(brandW, brandH);
+          const brandMat = new THREE.MeshStandardMaterial({
+            map: fireBrandTextures.albedoMap,
+            bumpMap: fireBrandTextures.bumpMap,
+            bumpScale: 0.08,
+            metalness: 0.0,
+            roughness: 0.96,
+            envMapIntensity: 0.08,
+            transparent: true,
+            opacity: 1,
+            depthWrite: false,
+            polygonOffset: true,
+            polygonOffsetFactor: -2,
+            polygonOffsetUnits: -2,
+            side: THREE.FrontSide,
+          });
+          const brandMesh = new THREE.Mesh(brandGeo, brandMat);
+          brandMesh.name = 'KveeFireBrand';
+          // Face downward (+PI/2 around X) flush against the underside of the wooden base
+          brandMesh.rotation.x = Math.PI / 2;
+          brandMesh.position.set(baseCenter.x, baseBox.min.y - 0.0025, baseCenter.z);
+          root.add(brandMesh);
+          meshes.push(brandMesh);
+        }
 
         root.position.sub(center);
         baseModelScale = computeViewportScale(
@@ -792,6 +964,8 @@ export function SculptureIntro({
       woodTextures.bumpMap.dispose();
       metalTextures.albedoMap.dispose();
       metalTextures.roughnessMap.dispose();
+      fireBrandTextures.albedoMap.dispose();
+      fireBrandTextures.bumpMap.dispose();
       envRT.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
