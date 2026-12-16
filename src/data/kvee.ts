@@ -84,6 +84,20 @@ export interface SculptureConfig {
   materialStyle: 'wood' | 'wood-metal';
 }
 
+export interface ExhibitionHotspot {
+  id: string;
+  index: string;
+  title: string;
+  year: string;
+  medium: string;
+  dimensions: string;
+  wall: string;
+  /** Horizontal normalized UV position on 360.png (0 = left edge, 1 = right edge) */
+  u: number;
+  /** Vertical normalized UV position on 360.png (0 = bottom, 1 = top) */
+  v: number;
+}
+
 export type SectionKind = 'manifesto' | 'gallery' | 'masonry' | 'bio' | 'shop';
 
 export interface KveeSection {
@@ -135,10 +149,133 @@ export const KVEE_SITE = {
   ] as SculptureConfig[],
   exhibition360: {
     buttonLabel: 'ESPOSIZIONE',
-    eyebrow: 'ESPOSIZIONE — VISTA PANORAMICA 360°',
-    imagePath: assetPath('assets/360.jpg'),
-    dragHint: 'TRASCINA PER ESPLORARE A 360°',
-    zoomHint: 'SCROLL PER ZOOM',
+    eyebrow: 'ESPOSIZIONE — SALA INTERATTIVA 360°',
+    imagePath: assetPath('assets/360.png'),
+    dragHint: 'TRASCINA 360°',
+    zoomHint: 'ZOOMA SU UN QUADRO PER I DETTAGLI',
+    hotspots: [
+      {
+        id: 'ex-01',
+        index: 'EX.01',
+        title: 'Nucleo Sospeso I',
+        year: '2024',
+        medium: 'Legno, pietra fluviale, ferro e cornice incisa',
+        dimensions: '90 × 90 × 12 cm',
+        wall: 'PARETE SINISTRA',
+        u: 0.095,
+        v: 0.495,
+      },
+      {
+        id: 'ex-02',
+        index: 'EX.02',
+        title: 'Sole Astrale',
+        year: '2024',
+        medium: 'Corona radiale in ferro, disco dorato e cornice incisa',
+        dimensions: '90 × 90 × 12 cm',
+        wall: 'PARETE SINISTRA',
+        u: 0.205,
+        v: 0.495,
+      },
+      {
+        id: 'ex-03',
+        index: 'EX.03',
+        title: 'Equilibrio Lineare',
+        year: '2024',
+        medium: 'Pietra, frammenti lignei, cavi e cornice incisa',
+        dimensions: '85 × 85 × 12 cm',
+        wall: 'PARETE SINISTRA',
+        u: 0.300,
+        v: 0.495,
+      },
+      {
+        id: 'ex-04',
+        index: 'EX.04',
+        title: 'Origine Ocra',
+        year: '2023',
+        medium: 'Elemento organico in tensione, filo d’acciaio e legno',
+        dimensions: '70 × 70 × 10 cm',
+        wall: 'PARETE CENTRALE',
+        u: 0.398,
+        v: 0.495,
+      },
+      {
+        id: 'ex-05',
+        index: 'EX.05',
+        title: 'Scudo Minerale',
+        year: '2023',
+        medium: 'Pietra verde sospesa in cornice strutturale',
+        dimensions: '70 × 70 × 10 cm',
+        wall: 'PARETE CENTRALE',
+        u: 0.464,
+        v: 0.495,
+      },
+      {
+        id: 'ex-06',
+        index: 'EX.06',
+        title: 'Punto Zero',
+        year: '2023',
+        medium: 'Sfera centrale in tensione radiale ed elemento basale',
+        dimensions: '70 × 70 × 14 cm',
+        wall: 'PARETE CENTRALE',
+        u: 0.528,
+        v: 0.495,
+      },
+      {
+        id: 'ex-07',
+        index: 'EX.07',
+        title: 'Frammento Notturno',
+        year: '2023',
+        medium: 'Materia pittorica sospesa in telaio geometrico',
+        dimensions: '65 × 65 × 10 cm',
+        wall: 'PARETE CENTRALE',
+        u: 0.588,
+        v: 0.495,
+      },
+      {
+        id: 'ex-08',
+        index: 'EX.08',
+        title: 'Fiore Meccanico',
+        year: '2023',
+        medium: 'Assemblaggio radiale su cornice ad arco in legno',
+        dimensions: '65 × 65 × 12 cm',
+        wall: 'PARETE CENTRALE',
+        u: 0.646,
+        v: 0.495,
+      },
+      {
+        id: 'ex-09',
+        index: 'EX.09',
+        title: 'Mandorla d’Incrocio',
+        year: '2025',
+        medium: 'Cornice lignea intrecciata a rombo e nucleo centrale',
+        dimensions: '80 × 80 × 12 cm',
+        wall: 'PARETE DESTRA',
+        u: 0.742,
+        v: 0.495,
+      },
+      {
+        id: 'ex-10',
+        index: 'EX.10',
+        title: 'Monolite Sospeso',
+        year: '2025',
+        medium: 'Pietra scolpita verde in telaio asimmetrico in legno',
+        dimensions: '85 × 75 × 14 cm',
+        wall: 'PARETE DESTRA',
+        u: 0.818,
+        v: 0.495,
+      },
+      {
+        id: 'ex-11',
+        index: 'EX.11',
+        title: 'Costellazione Ottagonale',
+        year: '2025',
+        medium: 'Anello ottagonale, sfere in tensione e cornice nera',
+        dimensions: '95 × 95 × 10 cm',
+        wall: 'PARETE DESTRA',
+        u: 0.910,
+        v: 0.495,
+      },
+    ] as ExhibitionHotspot[],
   },
   intro: {
     eyebrow: 'INSTALLAZIONE 3D — 360°',

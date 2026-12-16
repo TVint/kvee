@@ -1275,6 +1275,171 @@ img {
   color: var(--bg);
 }
 
+/* Immersive 360° Exhibition Pins & Zoom-Reveal Artwork Card */
+.exhibition-pins-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.exhibition-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 1px solid #0a0a0a;
+  background-color: rgba(244, 244, 240, 0.88);
+  color: #0a0a0a;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: opacity 160ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.exhibition-pin:hover,
+.exhibition-pin--active {
+  background-color: #0a0a0a;
+  color: #f4f4f0;
+  border-color: #f4f4f0;
+}
+
+.exhibition-pin__dot {
+  width: 6px;
+  height: 6px;
+  background-color: currentColor;
+  display: inline-block;
+}
+
+.exhibition-info-card {
+  position: absolute;
+  right: 20px;
+  bottom: 68px;
+  z-index: 6;
+  width: min(360px, calc(100vw - 24px));
+  background-color: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--fg);
+  display: flex;
+  flex-direction: column;
+  animation: exhibitionCardIn 180ms ease-out;
+}
+
+@keyframes exhibitionCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.exhibition-info-card__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--fg);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.exhibition-info-card__main {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.exhibition-info-card__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+.exhibition-info-card__medium {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.exhibition-info-card__dims {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--fg);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.exhibition-info-card__actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--fg);
+}
+
+.exhibition-info-card__btn {
+  border: 0;
+  border-right: 1px solid var(--fg);
+  padding: 10px 8px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background-color: var(--bg);
+  color: var(--fg);
+}
+
+.exhibition-info-card__btn:last-child {
+  border-right: 0;
+}
+
+.exhibition-info-card__btn:hover {
+  background-color: var(--fg);
+  color: var(--bg);
+}
+
+.exhibition-hud-bottom {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  border-top: 1px solid var(--fg);
+  background-color: var(--bg);
+}
+
+.exhibition-hud-controls {
+  display: flex;
+  align-items: stretch;
+}
+
+.exhibition-zoom-readout {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  border-left: 1px solid var(--fg);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
 /* Custom Minimal Circular Lens Cursor — Desktop fine-pointer only */
 html[data-kvee-cursor='true'],
 html[data-kvee-cursor='true'] * {
@@ -1552,6 +1717,17 @@ html[data-kvee-cursor='true'] * {
   }
 
   .sculpture-intro__hint-secondary {
+    display: none;
+  }
+
+  .exhibition-info-card {
+    right: 12px;
+    left: 12px;
+    bottom: 58px;
+    width: auto;
+  }
+
+  .exhibition-zoom-readout {
     display: none;
   }
 }
