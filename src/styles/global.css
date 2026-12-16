@@ -206,13 +206,6 @@ img {
   text-transform: uppercase;
 }
 
-.masthead__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  justify-content: flex-end;
-}
-
 .masthead__btn {
   padding: 10px 16px;
   font-size: 11px;
@@ -1104,10 +1097,6 @@ html[data-kvee-cursor='true'] * {
   .masthead__meta {
     align-items: flex-start;
     text-align: left;
-  }
-
-  .masthead__actions {
-    justify-content: flex-start;
   }
 }
 

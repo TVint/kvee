@@ -261,22 +261,6 @@ export function App() {
           </div>
           <div className="masthead__meta">
             <p className="masthead__tagline mono">{KVEE_SITE.tagline}</p>
-            <div className="masthead__actions">
-              <button
-                type="button"
-                className="masthead__btn mono"
-                onClick={() => setShowExhibition360(true)}
-              >
-                {KVEE_SITE.exhibition360.buttonLabel} 360°
-              </button>
-              <button
-                type="button"
-                className="masthead__btn mono"
-                onClick={() => setShowIntro(true)}
-              >
-                {KVEE_SITE.intro.resetLabel}
-              </button>
-            </div>
           </div>
         </section>
 
