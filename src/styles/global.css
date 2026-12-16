@@ -391,11 +391,11 @@ img {
   border-color: var(--bg);
 }
 
-/* Graphite Background Card (BIO & MANIFESTO) */
+/* White Surface Card (GALLERY & BIO & MANIFESTO) */
 .stack-card__header--graphite,
 .stack-card--graphite {
-  --bg: #262628;
-  --fg: #f4f4f0;
+  --bg: #f4f4f0;
+  --fg: #0a0a0a;
   background-color: var(--bg);
   color: var(--fg);
   border-color: var(--fg);
