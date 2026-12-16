@@ -413,7 +413,7 @@ export function Exhibition360Modal({
             const sy = (-projVec.y * 0.5 + 0.5) * vh;
 
             if (pinEl) {
-              pinEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${(sy + 70).toFixed(1)}px, 0) translate(-50%, 0)`;
+              pinEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${(sy - 70).toFixed(1)}px, 0) translate(-50%, 0)`;
               pinEl.style.opacity = '1';
               pinEl.style.pointerEvents = 'auto';
             }
