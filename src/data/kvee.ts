@@ -83,7 +83,7 @@ export interface SculptureConfig {
   materialStyle: 'wood' | 'wood-metal';
 }
 
-export type SectionKind = 'manifesto' | 'gallery' | 'bio' | 'shop';
+export type SectionKind = 'manifesto' | 'gallery' | 'masonry' | 'bio' | 'shop';
 
 export interface KveeSection {
   id: string;
@@ -405,8 +405,99 @@ export const KVEE_SECTIONS: KveeSection[] = [
     ],
   },
   {
-    id: 'bio',
+    id: 'gallery',
     index: '05',
+    title: 'GALLERY',
+    subtitle: 'ARCHIVIO FOTOGRAFICO E STUDIO',
+    yearRange: '2007 — 2026',
+    kind: 'masonry',
+    artworks: [
+      {
+        id: 'gallery-01',
+        index: 'A.01',
+        title: 'Archivio Studio I',
+        year: '2017',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/1.jpg'),
+      },
+      {
+        id: 'gallery-02',
+        index: 'A.02',
+        title: 'Archivio Studio II',
+        year: '2017',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/2.jpg'),
+      },
+      {
+        id: 'gallery-03',
+        index: 'A.03',
+        title: 'Archivio Studio III',
+        year: '2017',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/3.jpg'),
+      },
+      {
+        id: 'gallery-04',
+        index: 'A.04',
+        title: 'Archivio Studio IV',
+        year: '2017',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/4.jpg'),
+      },
+      {
+        id: 'gallery-05',
+        index: 'A.05',
+        title: 'Atelier — Vista d’insieme',
+        year: '2013',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/5.jpg'),
+      },
+      {
+        id: 'gallery-06',
+        index: 'A.06',
+        title: 'Archivio Studio V',
+        year: '2013',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/6.jpg'),
+      },
+      {
+        id: 'gallery-07',
+        index: 'A.07',
+        title: 'Archivio Studio VI',
+        year: '2013',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/7.jpg'),
+      },
+      {
+        id: 'gallery-08',
+        index: 'A.08',
+        title: 'Embla',
+        year: '2007',
+        medium: 'Archivio storico',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/8.jpg'),
+      },
+      {
+        id: 'gallery-09',
+        index: 'A.09',
+        title: 'Kapo Nord',
+        year: '2017',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/9.jpg'),
+      },
+    ],
+  },
+  {
+    id: 'bio',
+    index: '06',
     title: 'BIO',
     subtitle: 'ENRICO GIOVANNI VIANELLO / KVEE',
     yearRange: 'ARCHIVIO',
@@ -469,7 +560,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
   },
   {
     id: 'shop',
-    index: '06',
+    index: '07',
     title: 'SHOP',
     subtitle: 'PIATTAFORMA ESTERNA DEDICATA',
     yearRange: 'IN PREPARAZIONE',

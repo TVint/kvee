@@ -42,7 +42,7 @@ export function StackingSectionCard({
       />
       <button
         type="button"
-        className="stack-card__header"
+        className={`stack-card__header${section.kind === 'masonry' ? ' stack-card__header--contrast' : ''}`}
         style={headerStyle}
         onClick={() => onHeaderClick(section.id)}
         aria-label={`Jump to ${section.title}`}
@@ -65,7 +65,7 @@ export function StackingSectionCard({
         style={wrapperStyle}
         aria-labelledby={`heading-${section.id}`}
       >
-        <div className="stack-card">
+        <div className={`stack-card${section.kind === 'masonry' ? ' stack-card--contrast' : ''}`}>
           <div className="stack-card__body">
             {section.kind === 'manifesto' && section.manifesto && (
               <div className="manifesto-layout">
@@ -186,6 +186,35 @@ export function StackingSectionCard({
                       <p className="artwork-card__details mono">
                         {work.medium} — {work.dimensions}
                       </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {section.kind === 'masonry' && section.artworks && (
+              <div className="masonry-grid">
+                {section.artworks.map((work) => (
+                  <button
+                    key={work.id}
+                    type="button"
+                    className="masonry-card"
+                    onClick={() => onSelectArtwork(section, work)}
+                    aria-label={`${work.title} (${work.year})`}
+                  >
+                    <div className="masonry-card__frame">
+                      <img
+                        src={work.image}
+                        alt={work.title}
+                        loading="lazy"
+                        decoding="async"
+                        className="masonry-card__img"
+                      />
+                    </div>
+                    <div className="masonry-card__meta">
+                      <span className="mono">{work.index}</span>
+                      <span className="masonry-card__title">{work.title}</span>
+                      <span className="mono">{work.year}</span>
                     </div>
                   </button>
                 ))}

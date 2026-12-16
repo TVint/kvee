@@ -271,6 +271,25 @@ img {
   color: var(--bg);
 }
 
+/* Inverted 2-Tone Contrast Card (GALLERY Masonry) */
+.stack-card__header--contrast {
+  background-color: var(--fg);
+  color: var(--bg);
+  border-color: var(--bg);
+}
+
+.stack-card__header--contrast:hover {
+  background-color: var(--bg);
+  color: var(--fg);
+  border-color: var(--fg);
+}
+
+.stack-card--contrast {
+  background-color: var(--fg);
+  color: var(--bg);
+  border-color: var(--bg);
+}
+
 .stack-card__header-cell {
   display: flex;
   align-items: center;
@@ -614,6 +633,69 @@ img {
   font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+/* Masonry Grid on Contrast Inverted Background */
+.masonry-grid {
+  column-count: 3;
+  column-gap: 18px;
+}
+
+.masonry-card {
+  break-inside: avoid;
+  page-break-inside: avoid;
+  width: 100%;
+  margin-bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  text-align: left;
+  background-color: var(--fg);
+  color: var(--bg);
+  border: 1px solid var(--bg);
+}
+
+.masonry-card__frame {
+  width: 100%;
+  overflow: hidden;
+  border-bottom: 1px solid var(--bg);
+  background-color: var(--fg);
+}
+
+.masonry-card__img {
+  width: 100%;
+  height: auto;
+  display: block;
+  transition: transform 240ms ease;
+}
+
+.masonry-card:hover .masonry-card__img {
+  transform: scale(1.03);
+}
+
+.masonry-card__meta {
+  padding: 10px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.masonry-card__title {
+  flex: 1;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.masonry-card:hover .masonry-card__meta {
+  background-color: var(--bg);
+  color: var(--fg);
 }
 
 /* Bio Layout */
@@ -1111,6 +1193,15 @@ html[data-kvee-cursor='true'] * {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .masonry-grid {
+    column-count: 2;
+    column-gap: 14px;
+  }
+
+  .masonry-card {
+    margin-bottom: 14px;
+  }
+
   .bio-grid {
     grid-template-columns: 1fr;
   }
@@ -1195,6 +1286,10 @@ html[data-kvee-cursor='true'] * {
 
   .gallery-grid {
     grid-template-columns: 1fr;
+  }
+
+  .masonry-grid {
+    column-count: 1;
   }
 
   .bio-milestone-row {

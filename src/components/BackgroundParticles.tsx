@@ -55,19 +55,23 @@ export function BackgroundParticles({ theme }: BackgroundParticlesProps) {
     };
     resize();
 
-    // Responsive particle density — sparse and non-invasive
-    const count = width < 640 ? 24 : 44;
-    const motes: AmbientMote[] = Array.from({ length: count }, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.16,
-      vy: -(0.12 + Math.random() * 0.24),
-      size: Math.random() > 0.72 ? 2.5 : 1.5,
-      alpha: 0.18 + Math.random() * 0.24,
-      phase: Math.random() * Math.PI * 2,
-      swayAmp: 0.15 + Math.random() * 0.35,
-      swaySpeed: 0.008 + Math.random() * 0.012,
-    }));
+    // Responsive ambient particle density — richer atmospheric field
+    const count = width < 640 ? 60 : 120;
+    const motes: AmbientMote[] = Array.from({ length: count }, () => {
+      const r = Math.random();
+      const size = r > 0.86 ? 3.5 : r > 0.52 ? 2.5 : 1.5;
+      return {
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.22,
+        vy: -(0.14 + Math.random() * 0.34),
+        size,
+        alpha: 0.22 + Math.random() * 0.3,
+        phase: Math.random() * Math.PI * 2,
+        swayAmp: 0.18 + Math.random() * 0.42,
+        swaySpeed: 0.008 + Math.random() * 0.014,
+      };
+    });
 
     window.addEventListener('resize', resize);
 
