@@ -1290,16 +1290,18 @@ img {
   left: 0;
   opacity: 0;
   pointer-events: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 96px;
+  max-width: 142px;
+  padding: 5px 8px 6px;
   border: 1px solid #0a0a0a;
-  background-color: rgba(244, 244, 240, 0.88);
+  border-top: 2px solid #0a0a0a;
+  background-color: rgba(244, 244, 240, 0.94);
   color: #0a0a0a;
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  text-align: left;
   transition: opacity 160ms ease, background-color 140ms ease, color 140ms ease;
 }
 
@@ -1310,11 +1312,27 @@ img {
   border-color: #f4f4f0;
 }
 
-.exhibition-pin__dot {
-  width: 6px;
-  height: 6px;
-  background-color: currentColor;
-  display: inline-block;
+.exhibition-pin__meta {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 8.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.78;
+}
+
+.exhibition-pin__title {
+  width: 100%;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .exhibition-info-card {
@@ -1729,5 +1747,15 @@ html[data-kvee-cursor='true'] * {
 
   .exhibition-zoom-readout {
     display: none;
+  }
+
+  .exhibition-pin {
+    min-width: 64px;
+    max-width: 96px;
+    padding: 4px 6px;
+  }
+
+  .exhibition-pin__title {
+    font-size: 8.5px;
   }
 }

@@ -128,10 +128,11 @@ export function Exhibition360Modal({
     let cylHeight = 26.6;
     let cylHalfHeight = cylHeight * 0.5;
 
-    // Precomputed 3D world positions & unit directions for each artwork hotspot
+    // Precomputed 3D world positions (artwork center for camera focus, plaque below frame for pin)
     let hotspotWorldPoints: {
       hotspot: ExhibitionHotspot;
       pos: THREE.Vector3;
+      pinPos: THREE.Vector3;
       dir: THREE.Vector3;
       yaw: number;
       pitch: number;
@@ -143,11 +144,14 @@ export function Exhibition360Modal({
         const wx = -RADIUS * Math.sin(theta);
         const wz = RADIUS * Math.cos(theta);
         const wy = (h.v - 0.5) * cylHeight;
+        // Place museum plaque below the lower edge of the painting frame
+        const plaqueY = (h.v - 0.145 - 0.5) * cylHeight;
         const pos = new THREE.Vector3(wx, wy, wz);
+        const pinPos = new THREE.Vector3(wx, plaqueY, wz);
         const dir = pos.clone().normalize();
         const yaw = Math.atan2(dir.x, dir.z);
         const pitch = Math.asin(THREE.MathUtils.clamp(dir.y, -1, 1));
-        return { hotspot: h, pos, dir, yaw, pitch };
+        return { hotspot: h, pos, pinPos, dir, yaw, pitch };
       });
     };
 
@@ -395,12 +399,12 @@ export function Exhibition360Modal({
           const pinEl = pinRefs.current[item.hotspot.id];
 
           if (dot > 0.25) {
-            projVec.copy(item.pos).project(camera);
+            projVec.copy(item.pinPos).project(camera);
             const sx = (projVec.x * 0.5 + 0.5) * vw;
             const sy = (-projVec.y * 0.5 + 0.5) * vh;
 
             if (pinEl) {
-              pinEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
+              pinEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, 0)`;
               pinEl.style.opacity = '1';
               pinEl.style.pointerEvents = 'auto';
             }
@@ -540,7 +544,7 @@ export function Exhibition360Modal({
           </div>
         )}
 
-        {/* Interactive 3D-projected artwork pins on gallery walls */}
+        {/* Museum wall plaques projected below each painting */}
         {status === 'ready' && (
           <div className="exhibition-pins-layer" aria-hidden="false">
             {hotspots.map((h) => {
@@ -552,12 +556,15 @@ export function Exhibition360Modal({
                     pinRefs.current[h.id] = el;
                   }}
                   type="button"
-                  className={`exhibition-pin mono${isFocused ? ' exhibition-pin--active' : ''}`}
+                  className={`exhibition-pin${isFocused ? ' exhibition-pin--active' : ''}`}
                   onClick={() => handleFocusHotspot(h)}
                   aria-label={`Ispeziona ${h.title} (${h.dimensions})`}
                 >
-                  <span className="exhibition-pin__dot" />
-                  <span className="exhibition-pin__tag">{h.index}</span>
+                  <span className="exhibition-pin__meta mono">
+                    <span>{h.index}</span>
+                    <span>{h.year}</span>
+                  </span>
+                  <span className="exhibition-pin__title">{h.title}</span>
                 </button>
               );
             })}
