@@ -91,15 +91,17 @@ function createWoodTextures() {
         Math.max(0, sharpRing * 0.62 + fineFiber * 0.24 + microPore * 0.14)
       );
 
-      // Albedo: monochromatic tonal range preserving dark veins & light ridges
-      const aLum = Math.round(92 + woodVal * 158);
+      // Albedo: warm carved walnut/oak wood grain (deep dark brown veins -> rich amber-brown ridges)
+      const r = Math.round(58 + woodVal * 134);
+      const g = Math.round(33 + woodVal * 88);
+      const b = Math.round(16 + woodVal * 46);
       // Bump: high-contrast carved ridges & pores
       const bLum = Math.round(Math.pow(woodVal, 1.25) * 255);
 
       const idx = (y * size + x) * 4;
-      aImg.data[idx] = aLum;
-      aImg.data[idx + 1] = aLum;
-      aImg.data[idx + 2] = aLum;
+      aImg.data[idx] = r;
+      aImg.data[idx + 1] = g;
+      aImg.data[idx + 2] = b;
       aImg.data[idx + 3] = 255;
 
       bImg.data[idx] = bLum;
@@ -210,19 +212,19 @@ export function SculptureIntro({
     refs.rimLight.color.setHex(0xf4f4f0);
     refs.rimLight.intensity = isDark ? 1.6 : 0.65;
 
-    // Keep tactile wood material strictly monochromatic & high-contrast against bg
-    const targetColor = isDark ? 0xeaeae6 : 0x3a3a37;
-    const secondaryColor = isDark ? 0xc8c8c4 : 0x2a2a28;
-    const emissiveColor = isDark ? 0x0f0f0e : 0x000000;
+    // Keep carved brown wood tones balanced & legible across both Dark and Light backgrounds
+    const profileWoodTint = isDark ? 0xd8b490 : 0x9e7450;
+    const plinthWoodTint = isDark ? 0xe8c39b : 0xb88658;
+    const emissiveColor = isDark ? 0x1a0e06 : 0x0a0502;
 
     refs.meshes.forEach((mesh, idx) => {
       const mat = mesh.material;
       if (mat instanceof THREE.MeshStandardMaterial) {
-        mat.color.setHex(idx === 0 ? targetColor : secondaryColor);
+        mat.color.setHex(idx === 0 ? profileWoodTint : plinthWoodTint);
         mat.emissive.setHex(emissiveColor);
-        mat.metalness = 0.06;
-        mat.roughness = isDark ? 0.82 : 0.88;
-        mat.bumpScale = isDark ? 0.075 : 0.065;
+        mat.metalness = 0.08;
+        mat.roughness = isDark ? 0.78 : 0.84;
+        mat.bumpScale = isDark ? 0.085 : 0.075;
         mat.needsUpdate = true;
       }
     });
@@ -425,13 +427,13 @@ export function SculptureIntro({
           if (obj instanceof THREE.Mesh) {
             ensureBoxUVs(obj.geometry);
             obj.material = new THREE.MeshStandardMaterial({
-              color: 0xeaeae6,
+              color: 0xd8b490,
               map: woodTextures.albedoMap,
               bumpMap: woodTextures.bumpMap,
-              bumpScale: 0.075,
+              bumpScale: 0.085,
               roughnessMap: woodTextures.bumpMap,
-              metalness: 0.06,
-              roughness: 0.82,
+              metalness: 0.08,
+              roughness: 0.78,
               side: THREE.DoubleSide,
               transparent: true,
               opacity: 1,
