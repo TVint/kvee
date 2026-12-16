@@ -3,8 +3,13 @@ import path from 'node:path';
 import * as THREE from 'three';
 
 /**
- * Generates a spec-compliant GLB 2.0 bifrontal monolith sculpture faithfully inspired by
- * dolmen3D_1.jpg (front face, +Z) and dolmen3D_2.jpg (back face, -Z) in volcanic pumice stone.
+ * Generates a spec-compliant GLB 2.0 bifrontal carved-face Dolmen sculpture in volcanic pumice:
+ * - Side 1 (+Z, dolmen3D_1.jpg): Strong archaic carved face with prominent brow arches,
+ *   deeply recessed eye sockets + sculpted lids, bold broad nose with sharp underside shadow,
+ *   high cheekbones, carved mouth slit & heavy chin.
+ * - Side 2 (-Z, dolmen3D_2.jpg): Second distinct carved face on the opposite side with
+ *   twin-crested crown, dramatic brow arch, deep eye cavities, sculpted nasal ridge,
+ *   stepped cheeks & deep carved mouth hollow.
  * Output: public/models/dolmen.glb
  */
 
@@ -12,16 +17,143 @@ function gauss(d, sigma) {
   return Math.exp(-(d * d) / (2 * sigma * sigma));
 }
 
+function clamp01(v) {
+  return Math.max(0, Math.min(1, v));
+}
+
+function smoothstep(edge0, edge1, x) {
+  const t = clamp01((x - edge0) / (edge1 - edge0));
+  return t * t * (3 - 2 * t);
+}
+
 function fbm3(x, y, z) {
-  const n1 = Math.sin(x * 3.1 + y * 2.4) * Math.cos(z * 2.9 - x * 1.7);
-  const n2 = Math.sin(x * 6.7 - z * 5.3 + y * 4.1) * 0.5;
-  const n3 = Math.cos(y * 11.3 + x * 9.1 - z * 8.4) * 0.25;
-  return (n1 + n2 + n3) / 1.75;
+  const n1 = Math.sin(x * 3.4 + y * 2.6) * Math.cos(z * 3.1 - x * 1.9);
+  const n2 = Math.sin(x * 7.2 - z * 5.8 + y * 4.5) * 0.45;
+  const n3 = Math.cos(y * 12.1 + x * 9.7 - z * 8.9) * 0.22;
+  return (n1 + n2 + n3) / 1.67;
+}
+
+/**
+ * Evaluates a strongly carved archaic stone face relief in local face coordinates:
+ * fx in [-1, 1] (left-right), fy in [-1, 1] (bottom-top).
+ */
+function evalCarvedFaceRelief(fx, fy, variant) {
+  let d = 0;
+
+  if (variant === 'front') {
+    // 1. Cranial dome & temple framing
+    const forehead = gauss(Math.hypot(fx * 0.85, (fy - 0.62) * 1.25), 0.34);
+    d += forehead * 0.16;
+
+    // 2. Strong arched brow ridges (sweeping downward at temples)
+    const browArcY = 0.26 - Math.pow(Math.abs(fx), 1.6) * 0.26;
+    const browBand = gauss(fy - browArcY, 0.085) * smoothstep(0.76, 0.25, Math.abs(fx));
+    const glabella = gauss(Math.hypot(fx * 1.8, (fy - 0.24) * 2.2), 0.18);
+    d += browBand * 0.26 + glabella * 0.12;
+
+    // 3. Deeply recessed eye sockets + sculpted eyeball/eyelid mounds inside
+    const eyeLX = -0.31;
+    const eyeRX = 0.31;
+    const eyeY = 0.06;
+
+    const socketL = gauss(Math.hypot((fx - eyeLX) * 1.15, (fy - eyeY) * 1.65), 0.18);
+    const socketR = gauss(Math.hypot((fx - eyeRX) * 1.12, (fy - eyeY) * 1.6), 0.19);
+    const lidL = gauss(Math.hypot((fx - eyeLX) * 1.75, (fy - (eyeY + 0.01)) * 2.8), 0.14);
+    const lidR = gauss(Math.hypot((fx - eyeRX) * 1.75, (fy - (eyeY + 0.01)) * 2.8), 0.14);
+    const eyeSlitL = gauss(Math.hypot((fx - eyeLX) * 1.6, (fy - (eyeY - 0.02)) * 5.2), 0.13);
+    const eyeSlitR = gauss(Math.hypot((fx - eyeRX) * 1.6, (fy - (eyeY - 0.02)) * 5.2), 0.13);
+
+    d -= socketL * 0.34 + socketR * 0.38;
+    d += lidL * 0.14 + lidR * 0.14;
+    d -= eyeSlitL * 0.09 + eyeSlitR * 0.09;
+
+    // 4. Bold sculpted nose (bridge + broad lower tip + nostrils + crisp shadow under tip)
+    const noseBridge =
+      gauss(fx, 0.115 + Math.max(0, -fy) * 0.08) *
+      smoothstep(0.32, 0.16, fy) *
+      smoothstep(-0.34, -0.14, fy);
+    const noseTip = gauss(Math.hypot(fx * 1.25, (fy + 0.24) * 1.9), 0.19);
+    const nostrilL = gauss(Math.hypot((fx + 0.12) * 2.4, (fy + 0.30) * 2.6), 0.13);
+    const nostrilR = gauss(Math.hypot((fx - 0.12) * 2.4, (fy + 0.30) * 2.6), 0.13);
+    const underNoseCut = gauss(Math.hypot(fx * 1.1, (fy + 0.36) * 4.2), 0.18);
+
+    d += noseBridge * 0.30 + noseTip * 0.28 + nostrilL * 0.09 + nostrilR * 0.09;
+    d -= underNoseCut * 0.18;
+
+    // 5. High sculpted cheekbones & nasolabial folds
+    const cheekL = gauss(Math.hypot((fx + 0.46) * 1.0, (fy + 0.16) * 1.25), 0.24);
+    const cheekR = gauss(Math.hypot((fx - 0.46) * 1.0, (fy + 0.16) * 1.25), 0.24);
+    const foldL = gauss(Math.hypot((fx + 0.28) * 2.0, (fy + 0.36) * 1.4), 0.17);
+    const foldR = gauss(Math.hypot((fx - 0.28) * 2.0, (fy + 0.36) * 1.4), 0.17);
+    d += cheekL * 0.18 + cheekR * 0.18 - foldL * 0.10 - foldR * 0.10;
+
+    // 6. Sculpted lips, deep horizontal mouth slit & strong chin
+    const upperLip = gauss(Math.hypot(fx * 0.95, (fy + 0.46) * 4.0), 0.18);
+    const mouthSlit = gauss(Math.hypot(fx * 0.78, (fy + 0.54) * 5.4), 0.18);
+    const lowerLip = gauss(Math.hypot(fx * 0.95, (fy + 0.62) * 3.8), 0.18);
+    const chin = gauss(Math.hypot(fx * 0.88, (fy + 0.74) * 2.2), 0.24);
+
+    d += upperLip * 0.15 - mouthSlit * 0.28 + lowerLip * 0.16 + chin * 0.16;
+
+    // 7. Lower-right carved stone hollow from dolmen3D_1.jpg
+    const rightHollow = gauss(Math.hypot(fx - 0.56, fy + 0.62), 0.18);
+    d -= rightHollow * 0.22;
+  } else {
+    // BACK FACE (-Z, dolmen3D_2.jpg): Dramatic expressive carved archaic face
+    // 1. Twin-crested brow crown
+    const crestL = gauss(Math.hypot((fx + 0.32) * 1.1, (fy - 0.60) * 1.3), 0.26);
+    const crestR = gauss(Math.hypot((fx - 0.28) * 1.1, (fy - 0.64) * 1.3), 0.26);
+    const crownDip = gauss(Math.hypot(fx * 1.8, (fy - 0.64) * 1.4), 0.18);
+    d += crestL * 0.20 + crestR * 0.22 - crownDip * 0.12;
+
+    // 2. Sweeping heavy horseshoe brow arch
+    const browArcY = 0.28 - Math.pow(Math.abs(fx), 1.45) * 0.32;
+    const browArch = gauss(fy - browArcY, 0.09) * smoothstep(0.78, 0.22, Math.abs(fx));
+    d += browArch * 0.30;
+
+    // 3. Deeply carved expressive eye caverns + sculpted brow shadow
+    const eyeLX = -0.30;
+    const eyeRX = 0.30;
+    const eyeY = 0.05;
+
+    const socketL = gauss(Math.hypot((fx - eyeLX) * 1.1, (fy - eyeY) * 1.45), 0.20);
+    const socketR = gauss(Math.hypot((fx - eyeRX) * 1.15, (fy - (eyeY + 0.02)) * 1.55), 0.19);
+    const lidL = gauss(Math.hypot((fx - eyeLX) * 1.8, (fy - (eyeY + 0.02)) * 2.9), 0.13);
+    const lidR = gauss(Math.hypot((fx - eyeRX) * 1.8, (fy - (eyeY + 0.03)) * 2.9), 0.13);
+
+    d -= socketL * 0.40 + socketR * 0.36;
+    d += lidL * 0.12 + lidR * 0.12;
+
+    // 4. Long bold sculptural nose with angular bridge & flared base
+    const noseBridge =
+      gauss(fx + 0.02, 0.11 + Math.max(0, -fy) * 0.07) *
+      smoothstep(0.34, 0.18, fy) *
+      smoothstep(-0.32, -0.12, fy);
+    const noseTip = gauss(Math.hypot((fx + 0.02) * 1.3, (fy + 0.24) * 1.8), 0.18);
+    const underNose = gauss(Math.hypot(fx * 1.2, (fy + 0.35) * 4.0), 0.17);
+    d += noseBridge * 0.34 + noseTip * 0.26 - underNose * 0.18;
+
+    // 5. Angular carved cheekbones & vertical stone flank planes
+    const cheekL = gauss(Math.hypot((fx + 0.48) * 1.05, (fy + 0.18) * 1.2), 0.24);
+    const cheekR = gauss(Math.hypot((fx - 0.48) * 1.05, (fy + 0.16) * 1.2), 0.24);
+    const hollowCheekL = gauss(Math.hypot((fx + 0.26) * 1.8, (fy + 0.34) * 1.5), 0.16);
+    const hollowCheekR = gauss(Math.hypot((fx - 0.26) * 1.8, (fy + 0.34) * 1.5), 0.16);
+    d += cheekL * 0.20 + cheekR * 0.20 - hollowCheekL * 0.12 - hollowCheekR * 0.12;
+
+    // 6. Deeply carved open/archaic mouth cavity & heavy basal jaw
+    const upperLip = gauss(Math.hypot(fx * 1.0, (fy + 0.45) * 3.8), 0.17);
+    const mouthCavern = gauss(Math.hypot(fx * 0.95, (fy + 0.56) * 3.2), 0.18);
+    const lowerJaw = gauss(Math.hypot(fx * 0.82, (fy + 0.72) * 2.4), 0.22);
+
+    d += upperLip * 0.16 - mouthCavern * 0.34 + lowerJaw * 0.18;
+  }
+
+  return d;
 }
 
 function buildDolmenGeometry() {
-  // High-density organic monolith sphere sculpted on both +Z and -Z faces
-  const geo = new THREE.SphereGeometry(1.0, 80, 64);
+  // High-resolution monolith sphere for crisp carved stone planes on both faces
+  const geo = new THREE.SphereGeometry(1.0, 112, 88);
   const pos = geo.getAttribute('position');
   const v = new THREE.Vector3();
 
@@ -31,110 +163,48 @@ function buildDolmenGeometry() {
     const ny = v.y;
     const nz = v.z;
 
-    // 1. Global Dolmen trapezoid silhouette: broader heavy base tapering to twin domes on top
-    const heightT = (ny + 1) * 0.5; // 0 at bottom, 1 at top
-    const taperX = 1.24 - heightT * 0.44;
-    const taperZ = 1.12 - heightT * 0.28;
+    // 1. Monolithic Dolmen head silhouette: wide solid base tapering to sculpted twin-dome crown
+    const heightT = (ny + 1) * 0.5;
+    const taperX = 1.18 - heightT * 0.36;
+    const taperZ = 1.04 - heightT * 0.22;
 
     let x = nx * taperX;
-    let y = ny * 1.06;
+    let y = ny * 1.12;
     let z = nz * taperZ;
 
-    // Flatten the resting base cleanly
-    if (y < -0.76) {
-      y = -0.76 - (y + 0.76) * 0.16;
+    // Flatten the bottom base so the Dolmen stands solidly
+    if (y < -0.82) {
+      y = -0.82 - (y + 0.82) * 0.14;
     }
 
-    // Twin cranial domes along Z (+Z dome slightly front-left, -Z dome slightly back-right)
-    const frontDome = gauss(Math.hypot(nx + 0.08, ny - 0.72, nz - 0.42), 0.36);
-    const backDome = gauss(Math.hypot(nx - 0.14, ny - 0.76, nz + 0.46), 0.36);
-    const twinGroove = gauss(Math.hypot(ny - 0.84, nz), 0.18);
-    y += (frontDome * 0.24 + backDome * 0.26 - twinGroove * 0.14);
+    // Subtle lateral temple compression to make the two opposite faces feel like a sculpted Janus head
+    const sideMask = smoothstep(0.45, 0.92, Math.abs(nx)) * (1 - Math.abs(nz) * 0.5);
+    x *= 1 - sideMask * 0.08;
 
-    // 2. FRONT FACE (+Z, dolmen3D_1.jpg)
-    if (nz > -0.1) {
-      const frontMask = THREE.MathUtils.smoothstep(nz, -0.1, 0.28);
+    // Twin cranial crowns (one above front face +Z, one above back face -Z)
+    const frontCrown = gauss(Math.hypot(nx * 0.8, ny - 0.76, nz - 0.42), 0.36);
+    const backCrown = gauss(Math.hypot(nx * 0.8, ny - 0.78, nz + 0.42), 0.36);
+    const midGroove = gauss(Math.hypot(ny - 0.86, nz), 0.16);
+    y += frontCrown * 0.18 + backCrown * 0.20 - midGroove * 0.12;
 
-      // Arched brow ridges
-      const browL = gauss(Math.hypot((nx + 0.34) * 0.9, (ny - 0.24) * 2.1), 0.22);
-      const browR = gauss(Math.hypot((nx - 0.34) * 0.9, (ny - 0.26) * 2.1), 0.22);
-
-      // Deeply carved eye sockets under brows
-      const eyeL = gauss(Math.hypot((nx + 0.36) * 1.15, (ny - 0.08) * 1.65), 0.19);
-      const eyeR = gauss(Math.hypot((nx - 0.34) * 1.1, (ny - 0.08) * 1.55), 0.21);
-
-      // Broad sculpted nose bridge & prominent lower nose tip
-      const noseBridge = gauss(Math.hypot(nx * 1.8, (ny + 0.06) * 0.95), 0.22);
-      const noseTip = gauss(Math.hypot((nx + 0.04) * 1.35, (ny + 0.28) * 1.6), 0.21);
-
-      // Prominent cheekbones sweeping outward
-      const cheekL = gauss(Math.hypot(nx + 0.52, ny + 0.22), 0.28);
-      const cheekR = gauss(Math.hypot(nx - 0.50, ny + 0.24), 0.28);
-
-      // Horizontal carved mouth slit + heavy lower jaw
-      const mouthSlit = gauss(Math.hypot(nx * 0.65, (ny + 0.58) * 3.8), 0.18);
-      const chin = gauss(Math.hypot(nx * 0.9, (ny + 0.70) * 2.0), 0.24);
-
-      // Lower-right carved hollow visible in dolmen3D_1.jpg
-      const rightHollow = gauss(Math.hypot(nx - 0.54, ny + 0.62), 0.20);
-
-      const frontDisp =
-        (browL * 0.14 +
-          browR * 0.16 -
-          eyeL * 0.22 -
-          eyeR * 0.28 +
-          noseBridge * 0.16 +
-          noseTip * 0.22 +
-          cheekL * 0.10 +
-          cheekR * 0.12 -
-          mouthSlit * 0.16 +
-          chin * 0.10 -
-          rightHollow * 0.24) *
-        frontMask;
-
-      z += frontDisp;
+    // 2. Apply strongly carved face #1 on +Z
+    if (nz > 0.02) {
+      const frontMask = smoothstep(0.02, 0.36, nz);
+      const faceDisp = evalCarvedFaceRelief(nx, ny, 'front') * frontMask;
+      z += faceDisp;
     }
 
-    // 3. BACK FACE (-Z, dolmen3D_2.jpg)
-    if (nz < 0.1) {
-      const backMask = THREE.MathUtils.smoothstep(-nz, -0.1, 0.28);
-
-      // Dramatic horseshoe brow arch on left-center
-      const backArchTop = gauss(Math.hypot((nx + 0.18) * 0.85, (ny - 0.18) * 2.0), 0.24);
-      const backEyeCavern = gauss(Math.hypot((nx + 0.26) * 1.15, (ny - 0.02) * 1.45), 0.21);
-
-      // Diagonal sculpted nasal ridge descending down-right
-      const diagDist = Math.abs((nx - 0.04) * 0.85 + (ny + 0.14) * 0.52);
-      const diagMask = gauss(ny + 0.16, 0.36);
-      const backRidge = gauss(diagDist, 0.16) * diagMask;
-
-      // Stepped vertical flank on the right side
-      const flankStep = gauss(Math.hypot(nx - 0.56, ny + 0.08), 0.30);
-      const flankGroove = gauss(Math.hypot((nx - 0.34) * 2.2, ny + 0.06), 0.22);
-
-      // Deep basal mouth/cavern at bottom center-left
-      const backMouthHollow = gauss(Math.hypot(nx + 0.22, ny + 0.62), 0.20);
-
-      // Secondary upper-left horn/crest
-      const backCrestL = gauss(Math.hypot(nx + 0.42, ny - 0.56), 0.24);
-
-      const backDisp =
-        (backArchTop * 0.18 -
-          backEyeCavern * 0.28 +
-          backRidge * 0.18 +
-          flankStep * 0.14 -
-          flankGroove * 0.16 -
-          backMouthHollow * 0.25 +
-          backCrestL * 0.16) *
-        backMask;
-
-      z -= backDisp;
+    // 3. Apply strongly carved face #2 on -Z (mirror X so left/right read naturally when orbiting behind)
+    if (nz < -0.02) {
+      const backMask = smoothstep(0.02, 0.36, -nz);
+      const faceDisp = evalCarvedFaceRelief(-nx, ny, 'back') * backMask;
+      z -= faceDisp;
     }
 
-    // 4. Organic hand-carved stone irregularity
-    const stoneNoise = fbm3(x * 1.6, y * 1.6, z * 1.6);
-    const microCrag = fbm3(x * 4.2 + 1.3, y * 4.2, z * 4.2 - 0.7);
-    const radialBoost = 1 + stoneNoise * 0.045 + microCrag * 0.016;
+    // 4. Subtle hand-hewn pumice stone irregularity (kept gentle so facial features stay crisp)
+    const stoneNoise = fbm3(x * 1.8, y * 1.8, z * 1.8);
+    const microCrag = fbm3(x * 4.8 + 1.3, y * 4.8, z * 4.8 - 0.7);
+    const radialBoost = 1 + stoneNoise * 0.024 + microCrag * 0.01;
 
     pos.setXYZ(i, x * radialBoost, y * radialBoost, z * radialBoost);
   }
