@@ -11,7 +11,7 @@ interface Exhibition360ModalProps {
 }
 
 const DEFAULT_FOV = 60;
-const MIN_FOV = 22;
+const MIN_FOV = 14;
 const ZOOM_REVEAL_FOV = 46;
 const FOCUS_CONE_DEG = 12.5;
 
@@ -169,9 +169,15 @@ export function Exhibition360Modal({
       maxPitchRad = Math.max(0, maxEdgeAngle - vFovRad * 0.5 - 0.015);
     };
 
+    const maxTexSize = renderer.capabilities.maxTextureSize || 4096;
+    const chosenTextureUrl =
+      maxTexSize >= 8192
+        ? KVEE_SITE.exhibition360.imagePath
+        : KVEE_SITE.exhibition360.fallbackImagePath;
+
     const textureLoader = new THREE.TextureLoader();
     textureLoader.load(
-      KVEE_SITE.exhibition360.imagePath,
+      chosenTextureUrl,
       (texture) => {
         if (disposed) {
           texture.dispose();
@@ -180,10 +186,13 @@ export function Exhibition360Modal({
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.ClampToEdgeWrapping;
+        texture.generateMipmaps = true;
+        texture.minFilter = THREE.LinearMipmapLinearFilter;
+        texture.magFilter = THREE.LinearFilter;
         texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
-        const imgW = texture.image?.width || 4096;
-        const imgH = texture.image?.height || 1737;
+        const imgW = texture.image?.width || 8192;
+        const imgH = texture.image?.height || 3475;
         const aspect = imgW / Math.max(imgH, 1);
         const circumference = 2 * Math.PI * RADIUS;
         cylHeight = circumference / aspect;

@@ -150,7 +150,8 @@ export const KVEE_SITE = {
   exhibition360: {
     buttonLabel: 'ESPOSIZIONE',
     eyebrow: 'ESPOSIZIONE — SALA INTERATTIVA 360°',
-    imagePath: assetPath('assets/360.png'),
+    imagePath: assetPath('assets/360-8k.jpg'),
+    fallbackImagePath: assetPath('assets/360-4k.jpg'),
     dragHint: 'TRASCINA 360°',
     zoomHint: 'ZOOMA SU UN QUADRO PER I DETTAGLI',
     hotspots: [
