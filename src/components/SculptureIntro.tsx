@@ -420,7 +420,7 @@ export function SculptureIntro({
     if (!refs) return;
 
     const isDark = mode === 'dark';
-    refs.scene.background = new THREE.Color(isDark ? 0x0a0a0a : 0xf4f4f0);
+    refs.scene.background = null;
 
     refs.ambient.color.setHex(0xf4f4f0);
     refs.ambient.intensity = isDark ? 0.55 : 0.85;
@@ -489,7 +489,7 @@ export function SculptureIntro({
     setIsExiting(false);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(themeRef.current === 'dark' ? 0x0a0a0a : 0xf4f4f0);
+    scene.background = null;
 
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
@@ -500,9 +500,10 @@ export function SculptureIntro({
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
-      alpha: false,
+      alpha: true,
       powerPreference: 'high-performance',
     });
+    renderer.setClearColor(0x000000, 0);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -987,6 +988,7 @@ export function SculptureIntro({
       className={`sculpture-intro ${isExiting ? 'sculpture-intro--exiting' : ''}`}
       aria-label="KVEE 3D Sculpture Introduction"
     >
+      <div className="sculpture-intro__bg" aria-hidden="true" />
       <header className="sculpture-intro__hud-top">
         <div className="top-bar__brand" style={{ pointerEvents: 'none' }}>
           <KveeLogo height={20} />
