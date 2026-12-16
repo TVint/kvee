@@ -47,7 +47,7 @@ function getInitialSculptureId(): string {
 }
 
 /**
- * Generates procedural carved walnut/oak wood albedo + tactile bump textures.
+ * Generates refined, subtly grained mahogany wood albedo + gentle bump textures.
  */
 function createWoodTextures() {
   const size = 512;
@@ -75,36 +75,32 @@ function createWoodTextures() {
     for (let x = 0; x < size; x++) {
       const nx = x / size;
 
-      const warp1 = Math.sin(ny * Math.PI * 4 + Math.sin(nx * Math.PI * 2) * 1.4) * 0.32;
-      const warp2 = Math.sin(ny * Math.PI * 10 + nx * Math.PI * 6) * 0.08;
-      const knotDx = nx - 0.36;
-      const knotDy = (ny - 0.54) * 0.45;
-      const knotDist = Math.hypot(knotDx, knotDy);
-      const knotPull = Math.exp(-knotDist * 7.5) * 0.65;
-
-      const ringPhase = (nx * 13.5 + warp1 + warp2 + knotPull) * Math.PI * 2;
+      // Subtle, refined straight mahogany grain (less pronounced than raw oak)
+      const warp1 = Math.sin(ny * Math.PI * 2 + Math.sin(nx * Math.PI * 2) * 0.5) * 0.12;
+      const ringPhase = (nx * 9.5 + warp1) * Math.PI * 2;
       const rings = 0.5 + 0.5 * Math.sin(ringPhase);
-      const sharpRing = Math.pow(rings, 0.58);
+      const softRing = 0.35 + 0.65 * Math.pow(rings, 0.85);
 
       const fineFiber =
         0.5 +
         0.5 *
           Math.sin(
-            (nx * 96 + Math.sin(ny * Math.PI * 6) * 1.6 + hash(x >> 1, y >> 3) * 0.35) *
+            (nx * 74 + Math.sin(ny * Math.PI * 4) * 0.7 + hash(x >> 2, y >> 3) * 0.18) *
               Math.PI
           );
       const microPore = hash(x, y >> 2);
 
+      // Gentle low-contrast height variation
       const woodVal = Math.min(
         1,
-        Math.max(0, sharpRing * 0.62 + fineFiber * 0.24 + microPore * 0.14)
+        Math.max(0, 0.28 + softRing * 0.44 + fineFiber * 0.18 + microPore * 0.08)
       );
 
-      // Warm walnut/oak wood grain
-      const r = Math.round(58 + woodVal * 134);
-      const g = Math.round(33 + woodVal * 88);
-      const b = Math.round(16 + woodVal * 46);
-      const bLum = Math.round(Math.pow(woodVal, 1.25) * 255);
+      // Rich reddish-brown mahogany palette (deep mahogany veins -> warm satin mahogany)
+      const r = Math.round(74 + woodVal * 82);
+      const g = Math.round(25 + woodVal * 38);
+      const b = Math.round(18 + woodVal * 26);
+      const bLum = Math.round((0.35 + woodVal * 0.45) * 255);
 
       const idx = (y * size + x) * 4;
       aImg.data[idx] = r;
@@ -125,13 +121,115 @@ function createWoodTextures() {
   const albedoMap = new THREE.CanvasTexture(albedoCanvas);
   albedoMap.wrapS = THREE.RepeatWrapping;
   albedoMap.wrapT = THREE.RepeatWrapping;
-  albedoMap.repeat.set(1.6, 1.6);
+  albedoMap.repeat.set(1.4, 1.4);
   albedoMap.colorSpace = THREE.SRGBColorSpace;
 
   const bumpMap = new THREE.CanvasTexture(bumpCanvas);
   bumpMap.wrapS = THREE.RepeatWrapping;
   bumpMap.wrapT = THREE.RepeatWrapping;
-  bumpMap.repeat.set(1.6, 1.6);
+  bumpMap.repeat.set(1.4, 1.4);
+
+  return { albedoMap, bumpMap };
+}
+
+/**
+ * Generates porous volcanic pumice stone albedo + deep pitted bump textures
+ * matching dolmen3D_1.jpg and dolmen3D_2.jpg.
+ */
+function createPumiceTextures() {
+  const size = 512;
+
+  const albedoCanvas = document.createElement('canvas');
+  albedoCanvas.width = size;
+  albedoCanvas.height = size;
+  const aCtx = albedoCanvas.getContext('2d')!;
+
+  const bumpCanvas = document.createElement('canvas');
+  bumpCanvas.width = size;
+  bumpCanvas.height = size;
+  const bCtx = bumpCanvas.getContext('2d')!;
+
+  // Base mineral pumice off-white/pale-grey
+  aCtx.fillStyle = '#dde2df';
+  aCtx.fillRect(0, 0, size, size);
+
+  bCtx.fillStyle = '#e0e0e0';
+  bCtx.fillRect(0, 0, size, size);
+
+  // Deterministic PRNG for repeatable volcanic pore field
+  let seed = 42197;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  // Subtle mineral tone variation patches
+  for (let i = 0; i < 240; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const r = 8 + rand() * 24;
+    const shade = Math.round(205 + rand() * 32);
+    aCtx.fillStyle = `rgba(${shade}, ${shade + 2}, ${shade}, 0.22)`;
+    aCtx.beginPath();
+    aCtx.arc(x, y, r, 0, Math.PI * 2);
+    aCtx.fill();
+  }
+
+  // Draw thousands of volcanic pores (tiled seamlessly across edges)
+  const drawPore = (cx: number, cy: number, radius: number, depth: number) => {
+    const dark = Math.round(38 + (1 - depth) * 78);
+    const bumpVal = Math.round(18 + (1 - depth) * 90);
+    for (let ox = -1; ox <= 1; ox++) {
+      for (let oy = -1; oy <= 1; oy++) {
+        const px = cx + ox * size;
+        const py = cy + oy * size;
+        if (px + radius < 0 || px - radius > size || py + radius < 0 || py - radius > size) {
+          continue;
+        }
+        // Slight mineral rim highlight
+        aCtx.fillStyle = 'rgba(242, 245, 243, 0.5)';
+        aCtx.beginPath();
+        aCtx.arc(px - radius * 0.15, py - radius * 0.15, radius * 1.15, 0, Math.PI * 2);
+        aCtx.fill();
+
+        // Dark porous cavity
+        aCtx.fillStyle = `rgb(${dark}, ${dark + 3}, ${dark + 2})`;
+        aCtx.beginPath();
+        aCtx.arc(px, py, radius, 0, Math.PI * 2);
+        aCtx.fill();
+
+        // Deep bump pit
+        bCtx.fillStyle = `rgb(${bumpVal}, ${bumpVal}, ${bumpVal})`;
+        bCtx.beginPath();
+        bCtx.arc(px, py, radius * 1.05, 0, Math.PI * 2);
+        bCtx.fill();
+      }
+    }
+  };
+
+  // Fine micro-pores
+  for (let i = 0; i < 2800; i++) {
+    drawPore(rand() * size, rand() * size, 0.7 + rand() * 1.4, 0.45 + rand() * 0.45);
+  }
+  // Medium volcanic vesicles
+  for (let i = 0; i < 650; i++) {
+    drawPore(rand() * size, rand() * size, 1.8 + rand() * 2.2, 0.65 + rand() * 0.35);
+  }
+  // Occasional larger craters
+  for (let i = 0; i < 110; i++) {
+    drawPore(rand() * size, rand() * size, 3.4 + rand() * 2.6, 0.8 + rand() * 0.2);
+  }
+
+  const albedoMap = new THREE.CanvasTexture(albedoCanvas);
+  albedoMap.wrapS = THREE.RepeatWrapping;
+  albedoMap.wrapT = THREE.RepeatWrapping;
+  albedoMap.repeat.set(2.4, 2.4);
+  albedoMap.colorSpace = THREE.SRGBColorSpace;
+
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  bumpMap.wrapS = THREE.RepeatWrapping;
+  bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(2.4, 2.4);
 
   return { albedoMap, bumpMap };
 }
@@ -252,10 +350,17 @@ function ensureBoxUVs(geometry: THREE.BufferGeometry) {
   geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
 }
 
-function isWoodMesh(mesh: THREE.Mesh, style: SculptureConfig['materialStyle']): boolean {
-  if (style === 'wood') return true;
+function getMeshMaterialKind(
+  mesh: THREE.Mesh,
+  style: SculptureConfig['materialStyle']
+): 'wood' | 'metal' | 'pumice' {
+  if (style === 'pumice') return 'pumice';
+  if (style === 'wood') return 'wood';
   const name = mesh.name.toLowerCase();
-  return name.includes('wood') || name.includes('plinth') || name.includes('base');
+  if (name.includes('wood') || name.includes('plinth') || name.includes('base')) {
+    return 'wood';
+  }
+  return 'metal';
 }
 
 export function SculptureIntro({
@@ -312,26 +417,37 @@ export function SculptureIntro({
     refs.rimLight.color.setHex(0xf4f4f0);
     refs.rimLight.intensity = isDark ? 1.85 : 0.85;
 
-    const profileWoodTint = isDark ? 0xd8b490 : 0x9e7450;
-    const plinthWoodTint = isDark ? 0xe0b284 : 0xa57146;
-    const woodEmissive = isDark ? 0x1a0e06 : 0x0a0502;
+    const profileWoodTint = isDark ? 0xd89c86 : 0xb4735e;
+    const plinthWoodTint = isDark ? 0xcf8e78 : 0xa86752;
+    const woodEmissive = isDark ? 0x160704 : 0x080201;
 
     const metalTint = isDark ? 0xdde0e6 : 0xb4b8c0;
     const metalEmissive = isDark ? 0x101216 : 0x050608;
+
+    const pumiceTint = isDark ? 0xe8ecea : 0xcdd2cf;
+    const pumiceEmissive = isDark ? 0x0c0d0d : 0x020202;
 
     refs.meshes.forEach((mesh, idx) => {
       const mat = mesh.material;
       if (!(mat instanceof THREE.MeshStandardMaterial)) return;
 
-      if (isWoodMesh(mesh, refs.materialStyle)) {
+      const kind = getMeshMaterialKind(mesh, refs.materialStyle);
+      if (kind === 'wood') {
         mat.color.setHex(
           refs.materialStyle === 'wood' && idx === 0 ? profileWoodTint : plinthWoodTint
         );
         mat.emissive.setHex(woodEmissive);
-        mat.metalness = 0.08;
-        mat.roughness = isDark ? 0.78 : 0.84;
-        mat.bumpScale = isDark ? 0.085 : 0.075;
-        mat.envMapIntensity = 0.35;
+        mat.metalness = 0.06;
+        mat.roughness = isDark ? 0.66 : 0.72;
+        mat.bumpScale = isDark ? 0.028 : 0.024;
+        mat.envMapIntensity = 0.32;
+      } else if (kind === 'pumice') {
+        mat.color.setHex(pumiceTint);
+        mat.emissive.setHex(pumiceEmissive);
+        mat.metalness = 0.02;
+        mat.roughness = 0.94;
+        mat.bumpScale = isDark ? 0.11 : 0.095;
+        mat.envMapIntensity = 0.18;
       } else {
         mat.color.setHex(metalTint);
         mat.emissive.setHex(metalEmissive);
@@ -414,11 +530,14 @@ export function SculptureIntro({
 
     const woodTextures = createWoodTextures();
     const metalTextures = createBrushedMetalTextures();
+    const pumiceTextures = createPumiceTextures();
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
     woodTextures.albedoMap.anisotropy = maxAniso;
     woodTextures.bumpMap.anisotropy = maxAniso;
     metalTextures.albedoMap.anisotropy = maxAniso;
     metalTextures.roughnessMap.anisotropy = maxAniso;
+    pumiceTextures.albedoMap.anisotropy = maxAniso;
+    pumiceTextures.bumpMap.anisotropy = maxAniso;
 
     let loadedMeshes: THREE.Mesh[] = [];
     let multiMeshBurst: MultiMeshBurstItem[] = [];
@@ -547,35 +666,51 @@ export function SculptureIntro({
         root.traverse((obj) => {
           if (obj instanceof THREE.Mesh) {
             ensureBoxUVs(obj.geometry);
-            const woodPart = isWoodMesh(obj, selectedSculpture.materialStyle);
+            const kind = getMeshMaterialKind(obj, selectedSculpture.materialStyle);
 
-            obj.material = woodPart
-              ? new THREE.MeshStandardMaterial({
-                  color: 0xd8b490,
-                  map: woodTextures.albedoMap,
-                  bumpMap: woodTextures.bumpMap,
-                  bumpScale: 0.085,
-                  roughnessMap: woodTextures.bumpMap,
-                  metalness: 0.08,
-                  roughness: 0.78,
-                  envMapIntensity: 0.35,
-                  side: THREE.DoubleSide,
-                  transparent: true,
-                  opacity: 1,
-                })
-              : new THREE.MeshStandardMaterial({
-                  color: 0xdde0e6,
-                  map: metalTextures.albedoMap,
-                  bumpMap: metalTextures.roughnessMap,
-                  bumpScale: 0.018,
-                  roughnessMap: metalTextures.roughnessMap,
-                  metalness: 0.9,
-                  roughness: 0.24,
-                  envMapIntensity: 1.35,
-                  side: THREE.DoubleSide,
-                  transparent: true,
-                  opacity: 1,
-                });
+            if (kind === 'wood') {
+              obj.material = new THREE.MeshStandardMaterial({
+                color: 0xd89c86,
+                map: woodTextures.albedoMap,
+                bumpMap: woodTextures.bumpMap,
+                bumpScale: 0.028,
+                roughnessMap: woodTextures.bumpMap,
+                metalness: 0.06,
+                roughness: 0.66,
+                envMapIntensity: 0.32,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 1,
+              });
+            } else if (kind === 'pumice') {
+              obj.material = new THREE.MeshStandardMaterial({
+                color: 0xe8ecea,
+                map: pumiceTextures.albedoMap,
+                bumpMap: pumiceTextures.bumpMap,
+                bumpScale: 0.11,
+                roughnessMap: pumiceTextures.bumpMap,
+                metalness: 0.02,
+                roughness: 0.94,
+                envMapIntensity: 0.18,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 1,
+              });
+            } else {
+              obj.material = new THREE.MeshStandardMaterial({
+                color: 0xdde0e6,
+                map: metalTextures.albedoMap,
+                bumpMap: metalTextures.roughnessMap,
+                bumpScale: 0.018,
+                roughnessMap: metalTextures.roughnessMap,
+                metalness: 0.9,
+                roughness: 0.24,
+                envMapIntensity: 1.35,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 1,
+              });
+            }
             meshes.push(obj);
           }
         });
@@ -795,6 +930,8 @@ export function SculptureIntro({
       woodTextures.bumpMap.dispose();
       metalTextures.albedoMap.dispose();
       metalTextures.roughnessMap.dispose();
+      pumiceTextures.albedoMap.dispose();
+      pumiceTextures.bumpMap.dispose();
       envRT.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
