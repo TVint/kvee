@@ -1,31 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * Giant 8-bit pixel-art KVEE arrow cursor on an exact 16x16 bitmap.
- * Rendered at 48x48 (3px per pixel) and 64x64 on hover (4px per pixel)
- * so every pixel block remains perfectly square with zero distortion.
+ * Minimal circular magnifying-lens cursor for KVEE.
+ * Uses pure SVG (immune to global 0px border-radius) with mix-blend-mode: difference
+ * for crisp automatic contrast over Dark mode, Light mode, and artwork photography.
  */
-
-// Exact 16x16 classic 45° stepped 8-bit arrow: '#' = --bg outline, 'X' = --fg fill
-const PIXEL_ARROW_16X16 = [
-  '##..............',
-  '#X#.............',
-  '#XX#............',
-  '#XXX#...........',
-  '#XXXX#..........',
-  '#XXXXX#.........',
-  '#XXXXXX#........',
-  '#XXXXXXX#.......',
-  '#XXXXXXXX#......',
-  '#XXXXXXXXX#.....',
-  '#XXXXXX####.....',
-  '#XXX#XX#........',
-  '#XX#.#XX#.......',
-  '#X#...#XX#......',
-  '##.....#XX#.....',
-  '........###.....',
-];
-
 export function KveeCursor() {
   const cursorRef = useRef<HTMLDivElement | null>(null);
   const [enabled, setEnabled] = useState(false);
@@ -59,7 +38,9 @@ export function KveeCursor() {
 
       const target = e.target as Element | null;
       const isClickable = Boolean(
-        target?.closest('a, button, [role="button"], input, select, textarea, .sculpture-intro__canvas-wrap')
+        target?.closest(
+          'a, button, [role="button"], input, select, textarea, .artwork-card, .sculpture-intro__canvas-wrap'
+        )
       );
       setInteractive(isClickable);
 
@@ -98,8 +79,7 @@ export function KveeCursor() {
 
   if (!enabled) return null;
 
-  // Exact integer pixel multiples of 16: 48px (3x) default, 64px (4x) hover, 48px (3x) pressed
-  const pixelSize = pressed ? 48 : interactive ? 64 : 48;
+  const scale = pressed ? 0.84 : interactive ? 1.55 : 1;
 
   return (
     <div
@@ -110,33 +90,55 @@ export function KveeCursor() {
         opacity: visible ? 1 : 0,
       }}
     >
-      <svg
-        width={pixelSize}
-        height={pixelSize}
-        viewBox="0 0 16 16"
-        xmlns="http://www.w3.org/2000/svg"
-        shapeRendering="crispEdges"
+      <div
+        className="kvee-cursor__lens"
         style={{
-          display: 'block',
-          imageRendering: 'pixelated',
+          transform: `translate(-50%, -50%) scale(${scale})`,
         }}
       >
-        {PIXEL_ARROW_16X16.map((row, y) =>
-          Array.from(row).map((cell, x) => {
-            if (cell === '.') return null;
-            return (
-              <rect
-                key={`${x}-${y}`}
-                x={x}
-                y={y}
-                width={1}
-                height={1}
-                fill={cell === 'X' ? 'var(--fg)' : 'var(--bg)'}
-              />
-            );
-          })
-        )}
-      </svg>
+        <svg
+          width="48"
+          height="48"
+          viewBox="0 0 48 48"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          style={{ display: 'block' }}
+        >
+          {/* Outer minimal lens ring */}
+          <circle
+            cx="24"
+            cy="24"
+            r="20"
+            stroke="#F4F4F0"
+            strokeWidth={interactive ? 1.15 : 1.35}
+          />
+          {/* Subtle optical reflection arc */}
+          <path
+            d="M 11.5 16.5 A 14.5 14.5 0 0 1 19 10.4"
+            stroke="#F4F4F0"
+            strokeWidth="1.1"
+            strokeLinecap="round"
+            opacity="0.7"
+          />
+          {/* Minimalist magnifying '+' reticle at center */}
+          <line
+            x1="24"
+            y1={interactive ? '19.5' : '21.5'}
+            x2="24"
+            y2={interactive ? '28.5' : '26.5'}
+            stroke="#F4F4F0"
+            strokeWidth="1.15"
+          />
+          <line
+            x1={interactive ? '19.5' : '21.5'}
+            y1="24"
+            x2={interactive ? '28.5' : '26.5'}
+            y2="24"
+            stroke="#F4F4F0"
+            strokeWidth="1.15"
+          />
+        </svg>
+      </div>
     </div>
   );
 }
