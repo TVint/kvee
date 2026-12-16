@@ -367,7 +367,8 @@ export function SculptureIntro({
     const height = container.clientHeight || window.innerHeight;
 
     const camera = new THREE.PerspectiveCamera(38, width / height, 0.05, 100);
-    camera.position.set(0.35, 0.22, 4.4);
+    // Start at minimum zoom (widest framing) so the user can zoom in to inspect details
+    camera.position.set(0.6, 0.35, 7.8);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -393,7 +394,7 @@ export function SculptureIntro({
     controls.dampingFactor = 0.06;
     controls.enablePan = false;
     controls.minDistance = 2.0;
-    controls.maxDistance = 8.5;
+    controls.maxDistance = 8.2;
     controls.minPolarAngle = 0;
     controls.maxPolarAngle = Math.PI;
     controls.autoRotate = true;
