@@ -256,12 +256,17 @@ export function Exhibition360Modal({
       },
     };
 
-    // Multi-touch & mouse drag + pinch-to-zoom support
+    // Multi-touch & mouse drag + pinch-to-zoom + click-on-painting raycast
     const activePointers = new Map<number, { x: number; y: number }>();
+    const clickRaycaster = new THREE.Raycaster();
+    const clickNdc = new THREE.Vector2();
     let prevPinchDist: number | null = null;
     let isDragging = false;
     let lastX = 0;
     let lastY = 0;
+    let pointerDownPos: { x: number; y: number } | null = null;
+    let maxPointerDrift = 0;
+    let wasMultiTouch = false;
 
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -270,9 +275,14 @@ export function Exhibition360Modal({
         isDragging = true;
         lastX = e.clientX;
         lastY = e.clientY;
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+        maxPointerDrift = 0;
+        wasMultiTouch = false;
         prevPinchDist = null;
       } else if (activePointers.size === 2) {
         isDragging = false;
+        wasMultiTouch = true;
+        pointerDownPos = null;
         const pts = Array.from(activePointers.values());
         prevPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       }
@@ -297,6 +307,10 @@ export function Exhibition360Modal({
       }
 
       if (!isDragging) return;
+      if (pointerDownPos) {
+        const drift = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+        if (drift > maxPointerDrift) maxPointerDrift = drift;
+      }
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
       lastX = e.clientX;
@@ -312,12 +326,46 @@ export function Exhibition360Modal({
     };
 
     const onPointerUp = (e: PointerEvent) => {
+      const hadPointer = activePointers.has(e.pointerId);
       activePointers.delete(e.pointerId);
       if (activePointers.size < 2) {
         prevPinchDist = null;
       }
       if (activePointers.size === 0) {
         isDragging = false;
+
+        // Treat a crisp single-pointer tap (< 6px drift) as a direct click on a painting
+        if (hadPointer && !wasMultiTouch && pointerDownPos && hotspotWorldPoints.length > 0) {
+          const finalDrift = Math.hypot(
+            e.clientX - pointerDownPos.x,
+            e.clientY - pointerDownPos.y
+          );
+          if (Math.max(maxPointerDrift, finalDrift) < 6) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            clickNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            clickNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            clickRaycaster.setFromCamera(clickNdc, camera);
+            const rayDir = clickRaycaster.ray.direction;
+
+            // Match clicked direction against paintings (within ~11° angular radius)
+            const clickThreshold = Math.cos(THREE.MathUtils.degToRad(11));
+            let clickedMatch: ExhibitionHotspot | null = null;
+            let bestDot = clickThreshold;
+            for (const item of hotspotWorldPoints) {
+              const d = rayDir.dot(item.dir);
+              if (d > bestDot) {
+                bestDot = d;
+                clickedMatch = item.hotspot;
+              }
+            }
+            if (clickedMatch) {
+              kveeAudio.playSectionClick();
+              setAutoRotate(false);
+              controllerRef.current?.focusHotspot(clickedMatch);
+            }
+          }
+        }
+        pointerDownPos = null;
       } else if (activePointers.size === 1) {
         const remaining = Array.from(activePointers.values())[0];
         lastX = remaining.x;
