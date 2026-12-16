@@ -132,6 +132,15 @@ export const KVEE_SECTIONS: KveeSection[] = [
         dimensions: '50 × 70 cm',
         image: assetPath('assets/grafica/5.jpg'),
       },
+      {
+        id: 'grafica-06',
+        index: 'G.06',
+        title: 'Studio Grafico VI',
+        year: '2026',
+        medium: 'Tecnica mista su carta',
+        dimensions: '50 × 70 cm',
+        image: assetPath('assets/grafica/6.jpg'),
+      },
     ],
   },
   {
