@@ -808,7 +808,12 @@ export function SculptureIntro({
       className={`sculpture-intro ${isExiting ? 'sculpture-intro--exiting' : ''}`}
       aria-label="KVEE 3D Sculpture Introduction"
     >
-      <div className="sculpture-intro__bg" aria-hidden="true" />
+      <img
+        src={KVEE_SITE.backgroundTexture}
+        alt=""
+        aria-hidden="true"
+        className="sculpture-intro__bg"
+      />
       <header className="sculpture-intro__hud-top">
         <div className="top-bar__brand" style={{ pointerEvents: 'none' }}>
           <KveeLogo height={20} />
