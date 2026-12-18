@@ -118,7 +118,7 @@ export function BackgroundParticles({ theme }: BackgroundParticlesProps) {
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 55,
+        zIndex: 82,
         pointerEvents: 'none',
       }}
     />

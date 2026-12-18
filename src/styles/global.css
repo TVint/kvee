@@ -1103,7 +1103,7 @@ img {
   display: flex;
   flex-direction: column;
   isolation: isolate;
-  transition: opacity 420ms ease;
+  transition: opacity 600ms ease;
 }
 
 .sculpture-intro__bg {
@@ -1113,15 +1113,15 @@ img {
   pointer-events: none;
   background-image: var(--kvee-bg-image);
   background-repeat: repeat;
-  background-size: 620px auto;
+  background-size: 640px auto;
   background-position: center center;
   mix-blend-mode: screen;
-  opacity: 0.36;
+  opacity: 0.52;
 }
 
 [data-theme='light'] .sculpture-intro__bg {
   mix-blend-mode: multiply;
-  opacity: 0.16;
+  opacity: 0.2;
 }
 
 .exhibition-modal {

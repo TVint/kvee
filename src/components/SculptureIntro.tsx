@@ -15,26 +15,8 @@ interface SculptureIntroProps {
   onComplete: () => void;
 }
 
-interface MultiMeshBurstItem {
-  mesh: THREE.Mesh;
-  originPos: THREE.Vector3;
-  originRot: THREE.Euler;
-  velocity: THREE.Vector3;
-  rotSpeed: THREE.Vector3;
-}
-
-interface TriangleBurstMeshData {
-  mesh: THREE.Mesh;
-  basePositions: Float32Array;
-  triCentroids: Float32Array;
-  triVelocities: Float32Array;
-  triSpinAxes: Float32Array;
-  triSpinSpeeds: Float32Array;
-  triCount: number;
-}
-
 const CLICK_DRAG_THRESHOLD_PX = 5;
-const EXPLOSION_DURATION_SEC = 1.05;
+const FADE_DURATION_SEC = 0.62;
 const SCULPTURE_STORAGE_KEY = 'kvee_selected_intro_sculpture';
 
 function getInitialSculptureId(): string {
@@ -386,14 +368,14 @@ export function SculptureIntro({
 }: SculptureIntroProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [selectedId, setSelectedId] = useState<string>(getInitialSculptureId);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'exploding' | 'error'>('loading');
+  const [status, setStatus] = useState<'loading' | 'ready' | 'fading' | 'error'>('loading');
   const [isExiting, setIsExiting] = useState(false);
 
   const selectedSculpture =
     KVEE_SITE.sculptures.find((s) => s.id === selectedId) ?? KVEE_SITE.sculptures[0];
 
   const themeRef = useRef<ThemeMode>(theme);
-  const triggerExplosionRef = useRef<(() => void) | null>(null);
+  const triggerFadeRef = useRef<(() => void) | null>(null);
   const sceneRefs = useRef<{
     scene: THREE.Scene;
     ambient: THREE.AmbientLight;
@@ -405,7 +387,7 @@ export function SculptureIntro({
   } | null>(null);
 
   const handleSelectSculpture = (id: string) => {
-    if (status === 'exploding' || id === selectedId) return;
+    if (status === 'fading' || id === selectedId) return;
     kveeAudio.playSectionClick();
     setSelectedId(id);
     try {
@@ -556,10 +538,8 @@ export function SculptureIntro({
     fireBrandTextures.bumpMap.anisotropy = maxAniso;
 
     let loadedMeshes: THREE.Mesh[] = [];
-    let multiMeshBurst: MultiMeshBurstItem[] = [];
-    let triangleBursts: TriangleBurstMeshData[] = [];
-    let isExploding = false;
-    let explosionElapsed = 0;
+    let isFading = false;
+    let fadeElapsed = 0;
     let baseModelScale = 1;
     let rawMaxDim = 1;
 
@@ -569,107 +549,18 @@ export function SculptureIntro({
       return maxDim > 0 ? targetVisualSize / maxDim : 1;
     };
 
-    const prepareTriangleBurst = (mesh: THREE.Mesh): TriangleBurstMeshData => {
-      const nonIndexed = mesh.geometry.index
-        ? mesh.geometry.toNonIndexed()
-        : mesh.geometry.clone();
-      nonIndexed.computeVertexNormals();
-      mesh.geometry.dispose();
-      mesh.geometry = nonIndexed;
-
-      const posAttr = nonIndexed.getAttribute('position') as THREE.BufferAttribute;
-      const basePositions = new Float32Array(posAttr.array);
-      const triCount = Math.floor(posAttr.count / 3);
-      const triCentroids = new Float32Array(triCount * 3);
-      const triVelocities = new Float32Array(triCount * 3);
-      const triSpinAxes = new Float32Array(triCount * 3);
-      const triSpinSpeeds = new Float32Array(triCount);
-
-      const vA = new THREE.Vector3();
-      const vB = new THREE.Vector3();
-      const vC = new THREE.Vector3();
-      const centroid = new THREE.Vector3();
-      const dir = new THREE.Vector3();
-      const axis = new THREE.Vector3();
-
-      for (let t = 0; t < triCount; t++) {
-        const i = t * 9;
-        vA.set(basePositions[i], basePositions[i + 1], basePositions[i + 2]);
-        vB.set(basePositions[i + 3], basePositions[i + 4], basePositions[i + 5]);
-        vC.set(basePositions[i + 6], basePositions[i + 7], basePositions[i + 8]);
-
-        centroid.copy(vA).add(vB).add(vC).multiplyScalar(1 / 3);
-        triCentroids[t * 3] = centroid.x;
-        triCentroids[t * 3 + 1] = centroid.y;
-        triCentroids[t * 3 + 2] = centroid.z;
-
-        dir.copy(centroid);
-        if (dir.lengthSq() < 0.0001) {
-          dir.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5);
-        }
-        dir.normalize();
-        const speed = 1.6 + Math.random() * 2.8;
-        triVelocities[t * 3] = (dir.x + (Math.random() - 0.5) * 0.45) * speed;
-        triVelocities[t * 3 + 1] = (dir.y + (Math.random() - 0.5) * 0.45) * speed;
-        triVelocities[t * 3 + 2] = (dir.z + (Math.random() - 0.5) * 0.45) * speed;
-
-        axis.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
-        triSpinAxes[t * 3] = axis.x;
-        triSpinAxes[t * 3 + 1] = axis.y;
-        triSpinAxes[t * 3 + 2] = axis.z;
-        triSpinSpeeds[t] = (Math.random() > 0.5 ? 1 : -1) * (2.5 + Math.random() * 5.0);
-      }
-
-      return {
-        mesh,
-        basePositions,
-        triCentroids,
-        triVelocities,
-        triSpinAxes,
-        triSpinSpeeds,
-        triCount,
-      };
-    };
-
-    const prepareMultiMeshBurst = (meshes: THREE.Mesh[]): MultiMeshBurstItem[] => {
-      return meshes.map((mesh) => {
-        const box = new THREE.Box3().setFromObject(mesh);
-        const center = box.getCenter(new THREE.Vector3());
-        const dir =
-          center.lengthSq() > 0.0001
-            ? center.clone().normalize()
-            : new THREE.Vector3(Math.random() - 0.5, 0.5, Math.random() - 0.5).normalize();
-
-        const speed = 2.2 + Math.random() * 2.6;
-        return {
-          mesh,
-          originPos: mesh.position.clone(),
-          originRot: mesh.rotation.clone(),
-          velocity: new THREE.Vector3(
-            (dir.x + (Math.random() - 0.5) * 0.6) * speed,
-            (dir.y + (Math.random() - 0.5) * 0.5) * speed,
-            (dir.z + (Math.random() - 0.5) * 0.6) * speed
-          ),
-          rotSpeed: new THREE.Vector3(
-            (Math.random() - 0.5) * 5.2,
-            (Math.random() - 0.5) * 5.2,
-            (Math.random() - 0.5) * 5.2
-          ),
-        };
-      });
-    };
-
-    const startExplosion = () => {
-      if (isExploding) return;
-      isExploding = true;
-      explosionElapsed = 0;
+    const startFadeExit = () => {
+      if (isFading) return;
+      isFading = true;
+      fadeElapsed = 0;
       controls.autoRotate = false;
       controls.enabled = false;
-      kveeAudio.playExplodeSfx();
-      setStatus('exploding');
+      kveeAudio.playSectionClick();
+      setStatus('fading');
+      setIsExiting(true);
     };
 
-    triggerExplosionRef.current = startExplosion;
+    triggerFadeRef.current = startFadeExit;
 
     const loader = new GLTFLoader();
     loader.load(
@@ -774,15 +665,6 @@ export function SculptureIntro({
 
         loadedMeshes = meshes;
 
-        // Use triangle burst for single-mesh or few-mesh models (<= 4), radial burst for rich multi-mesh models
-        if (meshes.length <= 4) {
-          triangleBursts = meshes.map((m) => prepareTriangleBurst(m));
-          multiMeshBurst = [];
-        } else {
-          multiMeshBurst = prepareMultiMeshBurst(meshes);
-          triangleBursts = [];
-        }
-
         sceneRefs.current = {
           scene,
           ambient,
@@ -829,14 +711,14 @@ export function SculptureIntro({
       const totalDrift = Math.max(maxPointerDrift, finalDist);
       pointerDownPos = null;
 
-      if (totalDrift < CLICK_DRAG_THRESHOLD_PX && loadedMeshes.length > 0 && !isExploding) {
+      if (totalDrift < CLICK_DRAG_THRESHOLD_PX && loadedMeshes.length > 0 && !isFading) {
         const rect = renderer.domElement.getBoundingClientRect();
         pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         raycaster.setFromCamera(pointerNdc, camera);
         const hits = raycaster.intersectObjects(loadedMeshes, false);
         if (hits.length > 0) {
-          startExplosion();
+          startFadeExit();
         }
       }
     };
@@ -858,10 +740,6 @@ export function SculptureIntro({
     window.addEventListener('resize', onResize);
 
     const clock = new THREE.Clock();
-    const tmpVert = new THREE.Vector3();
-    const tmpCenter = new THREE.Vector3();
-    const tmpAxis = new THREE.Vector3();
-    const tmpQuat = new THREE.Quaternion();
     let completedNotified = false;
 
     const animate = () => {
@@ -870,73 +748,15 @@ export function SculptureIntro({
 
       const dt = Math.min(clock.getDelta(), 0.05);
 
-      if (isExploding) {
-        explosionElapsed += dt;
-        const t = Math.min(explosionElapsed / EXPLOSION_DURATION_SEC, 1);
-        const eased = 1 - Math.pow(1 - t, 3);
-        const fade = Math.max(0, 1 - Math.pow(t, 1.8));
+      if (isFading) {
+        fadeElapsed += dt;
+        const t = Math.min(fadeElapsed / FADE_DURATION_SEC, 1);
+        const fade = Math.max(0, 1 - t);
 
-        if (triangleBursts.length > 0) {
-          for (const burst of triangleBursts) {
-            const {
-              mesh,
-              basePositions,
-              triCentroids,
-              triVelocities,
-              triSpinAxes,
-              triSpinSpeeds,
-              triCount,
-            } = burst;
-            const posAttr = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
-            const arr = posAttr.array as Float32Array;
-
-            for (let i = 0; i < triCount; i++) {
-              const cIdx = i * 3;
-              tmpCenter.set(triCentroids[cIdx], triCentroids[cIdx + 1], triCentroids[cIdx + 2]);
-              tmpAxis.set(triSpinAxes[cIdx], triSpinAxes[cIdx + 1], triSpinAxes[cIdx + 2]);
-              tmpQuat.setFromAxisAngle(tmpAxis, triSpinSpeeds[i] * eased);
-
-              const dx = triVelocities[cIdx] * eased;
-              const dy = triVelocities[cIdx + 1] * eased;
-              const dz = triVelocities[cIdx + 2] * eased;
-
-              for (let v = 0; v < 3; v++) {
-                const pIdx = i * 9 + v * 3;
-                tmpVert
-                  .set(basePositions[pIdx], basePositions[pIdx + 1], basePositions[pIdx + 2])
-                  .sub(tmpCenter)
-                  .applyQuaternion(tmpQuat)
-                  .add(tmpCenter);
-                arr[pIdx] = tmpVert.x + dx;
-                arr[pIdx + 1] = tmpVert.y + dy;
-                arr[pIdx + 2] = tmpVert.z + dz;
-              }
-            }
-            posAttr.needsUpdate = true;
-            if (mesh.material instanceof THREE.MeshStandardMaterial) {
-              mesh.material.opacity = fade;
-            }
+        for (const mesh of loadedMeshes) {
+          if (mesh.material instanceof THREE.MeshStandardMaterial) {
+            mesh.material.opacity = fade;
           }
-        } else {
-          for (const item of multiMeshBurst) {
-            item.mesh.position.set(
-              item.originPos.x + item.velocity.x * eased,
-              item.originPos.y + item.velocity.y * eased,
-              item.originPos.z + item.velocity.z * eased
-            );
-            item.mesh.rotation.set(
-              item.originRot.x + item.rotSpeed.x * eased,
-              item.originRot.y + item.rotSpeed.y * eased,
-              item.originRot.z + item.rotSpeed.z * eased
-            );
-            if (item.mesh.material instanceof THREE.MeshStandardMaterial) {
-              item.mesh.material.opacity = fade;
-            }
-          }
-        }
-
-        if (t >= 0.72 && !isExiting) {
-          setIsExiting(true);
         }
 
         if (t >= 1 && !completedNotified) {
@@ -1004,7 +824,7 @@ export function SculptureIntro({
                 aria-selected={active}
                 className="sculpture-intro__switch-btn mono"
                 data-active={active}
-                disabled={status === 'exploding'}
+                disabled={status === 'fading'}
                 onClick={() => handleSelectSculpture(sc.id)}
               >
                 {sc.label}
@@ -1076,10 +896,10 @@ export function SculptureIntro({
             <button
               type="button"
               className="sculpture-intro__cta mono"
-              onClick={() => triggerExplosionRef.current?.()}
-              aria-label={`Explode ${selectedSculpture.title} and enter archive`}
+              onClick={() => triggerFadeRef.current?.()}
+              aria-label={`Enter KVEE archive from ${selectedSculpture.title}`}
             >
-              <span className="sculpture-intro__cta-label">EXPLODE</span>
+              <span className="sculpture-intro__cta-label">ENTER</span>
               <span className="sculpture-intro__cta-sub" aria-hidden="true">
                 {selectedSculpture.title} ↗
               </span>
@@ -1094,7 +914,11 @@ export function SculptureIntro({
           <span className="sculpture-intro__hint-secondary">/</span>
           <span className="sculpture-intro__hint-secondary">{selectedSculpture.subtitle}</span>
         </div>
-        <button type="button" className="sculpture-intro__btn" onClick={onComplete}>
+        <button
+          type="button"
+          className="sculpture-intro__btn"
+          onClick={() => triggerFadeRef.current?.()}
+        >
           {KVEE_SITE.intro.skipLabel}
         </button>
       </footer>
