@@ -73,15 +73,14 @@ export interface ManifestoData {
   };
 }
 
-export interface SculptureConfig {
-  id: string;
+export type IntroMaterialId = 'silver' | 'pumice' | 'wood';
+
+export interface IntroMaterialOption {
+  id: IntroMaterialId;
   index: string;
   label: string;
   title: string;
   subtitle: string;
-  modelPath: string;
-  referenceImage: string;
-  materialStyle: 'wood' | 'wood-metal';
 }
 
 export interface ExhibitionHotspot {
@@ -123,30 +122,30 @@ export const KVEE_SITE = {
   tagline: 'ARCHIVIO OPERE — MANIFESTO / GRAFICA / PITTURA / INSTALLAZIONE',
   logoAsset: assetPath('assets/logo.svg'),
   backgroundTexture: assetPath('assets/bg.jpg'),
-  sculptureModelPath: assetPath('models/sculpture.glb'),
-  sculptureReferenceImage: assetPath('assets/scultura3D.jpg'),
-  sculptures: [
+  sculptureModelPath: assetPath('models/kvee-logo.glb'),
+  introMaterials: [
     {
-      id: 'scultura-legno',
+      id: 'silver',
       index: '01',
-      label: '01 / LEGNO',
-      title: 'SCULTURA IN LEGNO',
-      subtitle: 'LEGNO SCURO',
-      modelPath: assetPath('models/sculpture.glb'),
-      referenceImage: assetPath('assets/scultura3D.jpg'),
-      materialStyle: 'wood',
+      label: '01 / ARGENTO',
+      title: 'KVEE — ARGENTO',
+      subtitle: 'ARGENTO SPAZZOLATO',
     },
     {
-      id: 'argento-metallo',
+      id: 'pumice',
       index: '02',
-      label: '02 / ARGENTO',
-      title: 'ARGENTO & LEGNO',
-      subtitle: 'BASE LEGNO SCURO / CORPO METALLO',
-      modelPath: assetPath('models/argento.glb'),
-      referenceImage: assetPath('assets/argento3D.jpg'),
-      materialStyle: 'wood-metal',
+      label: '02 / POMICE',
+      title: 'KVEE — POMICE',
+      subtitle: 'PIETRA POMICE POROSA',
     },
-  ] as SculptureConfig[],
+    {
+      id: 'wood',
+      index: '03',
+      label: '03 / LEGNO',
+      title: 'KVEE — LEGNO',
+      subtitle: 'LEGNO NOCE SCURO',
+    },
+  ] as IntroMaterialOption[],
   exhibition360: {
     buttonLabel: 'ESPOSIZIONE',
     eyebrow: 'ESPOSIZIONE — SALA INTERATTIVA 360°',

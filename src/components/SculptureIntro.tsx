@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { KVEE_SITE, type SculptureConfig, type ThemeMode } from '../data/kvee';
+import { KVEE_SITE, type IntroMaterialId, type ThemeMode } from '../data/kvee';
 import { KveeLogo } from './KveeLogo';
 import { kveeAudio } from '../audio/kveeAudio';
 
@@ -17,10 +17,171 @@ interface SculptureIntroProps {
 
 const CLICK_DRAG_THRESHOLD_PX = 5;
 const FADE_DURATION_SEC = 0.62;
-const SCULPTURE_STORAGE_KEY = 'kvee_selected_intro_sculpture';
 
-function getInitialSculptureId(): string {
-  return KVEE_SITE.sculptures[0].id;
+/**
+ * Generates procedural brushed silver/metal textures.
+ */
+function createBrushedSilverTextures() {
+  const size = 512;
+
+  const albedoCanvas = document.createElement('canvas');
+  albedoCanvas.width = size;
+  albedoCanvas.height = size;
+  const aCtx = albedoCanvas.getContext('2d')!;
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = size;
+  roughCanvas.height = size;
+  const rCtx = roughCanvas.getContext('2d')!;
+
+  const aImg = aCtx.createImageData(size, size);
+  const rImg = rCtx.createImageData(size, size);
+
+  const hash = (x: number, y: number) => {
+    const s = Math.sin(x * 91.7 + y * 243.1) * 43758.5453123;
+    return s - Math.floor(s);
+  };
+
+  for (let y = 0; y < size; y++) {
+    const ny = y / size;
+    const rowStreak = hash(17, y);
+    for (let x = 0; x < size; x++) {
+      const nx = x / size;
+      const patina =
+        0.5 +
+        0.5 *
+          Math.sin(nx * Math.PI * 5 + Math.cos(ny * Math.PI * 4) * 1.2) *
+          Math.cos(ny * Math.PI * 3);
+      const microBrush = hash(x >> 3, y) * 0.55 + rowStreak * 0.45;
+      const val = Math.min(
+        1,
+        Math.max(0, 0.58 + (patina - 0.5) * 0.24 + (microBrush - 0.5) * 0.2)
+      );
+
+      const r = Math.round(168 + val * 82);
+      const g = Math.round(172 + val * 80);
+      const b = Math.round(178 + val * 76);
+      const rough = Math.round((0.2 + (1 - val) * 0.36) * 255);
+
+      const idx = (y * size + x) * 4;
+      aImg.data[idx] = r;
+      aImg.data[idx + 1] = g;
+      aImg.data[idx + 2] = b;
+      aImg.data[idx + 3] = 255;
+
+      rImg.data[idx] = rough;
+      rImg.data[idx + 1] = rough;
+      rImg.data[idx + 2] = rough;
+      rImg.data[idx + 3] = 255;
+    }
+  }
+
+  aCtx.putImageData(aImg, 0, 0);
+  rCtx.putImageData(rImg, 0, 0);
+
+  const albedoMap = new THREE.CanvasTexture(albedoCanvas);
+  albedoMap.wrapS = THREE.RepeatWrapping;
+  albedoMap.wrapT = THREE.RepeatWrapping;
+  albedoMap.repeat.set(1.8, 1.8);
+  albedoMap.colorSpace = THREE.SRGBColorSpace;
+
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  roughnessMap.wrapS = THREE.RepeatWrapping;
+  roughnessMap.wrapT = THREE.RepeatWrapping;
+  roughnessMap.repeat.set(1.8, 1.8);
+
+  return { albedoMap, roughnessMap };
+}
+
+/**
+ * Generates porous volcanic pumice stone albedo + pitted bump textures.
+ */
+function createPumiceTextures() {
+  const size = 512;
+
+  const albedoCanvas = document.createElement('canvas');
+  albedoCanvas.width = size;
+  albedoCanvas.height = size;
+  const aCtx = albedoCanvas.getContext('2d')!;
+
+  const bumpCanvas = document.createElement('canvas');
+  bumpCanvas.width = size;
+  bumpCanvas.height = size;
+  const bCtx = bumpCanvas.getContext('2d')!;
+
+  aCtx.fillStyle = '#dfe3e0';
+  aCtx.fillRect(0, 0, size, size);
+
+  bCtx.fillStyle = '#e0e0e0';
+  bCtx.fillRect(0, 0, size, size);
+
+  let seed = 42197;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  for (let i = 0; i < 220; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const r = 8 + rand() * 24;
+    const shade = Math.round(206 + rand() * 30);
+    aCtx.fillStyle = `rgba(${shade}, ${shade + 2}, ${shade}, 0.22)`;
+    aCtx.beginPath();
+    aCtx.arc(x, y, r, 0, Math.PI * 2);
+    aCtx.fill();
+  }
+
+  const drawPore = (cx: number, cy: number, radius: number, depth: number) => {
+    const dark = Math.round(42 + (1 - depth) * 78);
+    const bumpVal = Math.round(18 + (1 - depth) * 90);
+    for (let ox = -1; ox <= 1; ox++) {
+      for (let oy = -1; oy <= 1; oy++) {
+        const px = cx + ox * size;
+        const py = cy + oy * size;
+        if (px + radius < 0 || px - radius > size || py + radius < 0 || py - radius > size) {
+          continue;
+        }
+        aCtx.fillStyle = 'rgba(244, 246, 244, 0.5)';
+        aCtx.beginPath();
+        aCtx.arc(px - radius * 0.15, py - radius * 0.15, radius * 1.15, 0, Math.PI * 2);
+        aCtx.fill();
+
+        aCtx.fillStyle = `rgb(${dark}, ${dark + 3}, ${dark + 2})`;
+        aCtx.beginPath();
+        aCtx.arc(px, py, radius, 0, Math.PI * 2);
+        aCtx.fill();
+
+        bCtx.fillStyle = `rgb(${bumpVal}, ${bumpVal}, ${bumpVal})`;
+        bCtx.beginPath();
+        bCtx.arc(px, py, radius * 1.05, 0, Math.PI * 2);
+        bCtx.fill();
+      }
+    }
+  };
+
+  for (let i = 0; i < 2600; i++) {
+    drawPore(rand() * size, rand() * size, 0.7 + rand() * 1.4, 0.45 + rand() * 0.45);
+  }
+  for (let i = 0; i < 620; i++) {
+    drawPore(rand() * size, rand() * size, 1.8 + rand() * 2.2, 0.65 + rand() * 0.35);
+  }
+  for (let i = 0; i < 100; i++) {
+    drawPore(rand() * size, rand() * size, 3.2 + rand() * 2.4, 0.8 + rand() * 0.2);
+  }
+
+  const albedoMap = new THREE.CanvasTexture(albedoCanvas);
+  albedoMap.wrapS = THREE.RepeatWrapping;
+  albedoMap.wrapT = THREE.RepeatWrapping;
+  albedoMap.repeat.set(2.2, 2.2);
+  albedoMap.colorSpace = THREE.SRGBColorSpace;
+
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  bumpMap.wrapS = THREE.RepeatWrapping;
+  bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(2.2, 2.2);
+
+  return { albedoMap, bumpMap };
 }
 
 /**
@@ -52,7 +213,6 @@ function createWoodTextures() {
     for (let x = 0; x < size; x++) {
       const nx = x / size;
 
-      // Refined subtle dark walnut grain
       const warp1 = Math.sin(ny * Math.PI * 2 + Math.sin(nx * Math.PI * 2) * 0.5) * 0.12;
       const ringPhase = (nx * 9.5 + warp1) * Math.PI * 2;
       const rings = 0.5 + 0.5 * Math.sin(ringPhase);
@@ -72,10 +232,9 @@ function createWoodTextures() {
         Math.max(0, 0.28 + softRing * 0.44 + fineFiber * 0.18 + microPore * 0.08)
       );
 
-      // Deep dark walnut brown palette
-      const r = Math.round(38 + woodVal * 72);
-      const g = Math.round(23 + woodVal * 44);
-      const b = Math.round(13 + woodVal * 25);
+      const r = Math.round(44 + woodVal * 78);
+      const g = Math.round(26 + woodVal * 48);
+      const b = Math.round(15 + woodVal * 27);
       const bLum = Math.round((0.35 + woodVal * 0.45) * 255);
 
       const idx = (y * size + x) * 4;
@@ -109,80 +268,6 @@ function createWoodTextures() {
 }
 
 /**
- * Generates procedural brushed burnished silver/steel textures for metallic sculpture bodies.
- */
-function createBrushedMetalTextures() {
-  const size = 512;
-
-  const albedoCanvas = document.createElement('canvas');
-  albedoCanvas.width = size;
-  albedoCanvas.height = size;
-  const aCtx = albedoCanvas.getContext('2d')!;
-
-  const bumpCanvas = document.createElement('canvas');
-  bumpCanvas.width = size;
-  bumpCanvas.height = size;
-  const bCtx = bumpCanvas.getContext('2d')!;
-
-  const aImg = aCtx.createImageData(size, size);
-  const bImg = bCtx.createImageData(size, size);
-
-  const hash = (x: number, y: number) => {
-    const s = Math.sin(x * 91.7 + y * 243.1) * 43758.5453123;
-    return s - Math.floor(s);
-  };
-
-  for (let y = 0; y < size; y++) {
-    const ny = y / size;
-    const rowStreak = hash(17, y);
-    for (let x = 0; x < size; x++) {
-      const nx = x / size;
-      // Subtle forged/burnished patina mottling + directional micro-brushing
-      const patina =
-        0.5 +
-        0.5 *
-          Math.sin(nx * Math.PI * 5 + Math.cos(ny * Math.PI * 4) * 1.3) *
-          Math.cos(ny * Math.PI * 3);
-      const microBrush = hash(x >> 3, y) * 0.55 + rowStreak * 0.45;
-      const val = Math.min(1, Math.max(0, 0.55 + (patina - 0.5) * 0.28 + (microBrush - 0.5) * 0.22));
-
-      // Cool burnished silver tones
-      const r = Math.round(145 + val * 96);
-      const g = Math.round(148 + val * 96);
-      const b = Math.round(154 + val * 94);
-      const rough = Math.round((0.28 + (1 - val) * 0.42) * 255);
-
-      const idx = (y * size + x) * 4;
-      aImg.data[idx] = r;
-      aImg.data[idx + 1] = g;
-      aImg.data[idx + 2] = b;
-      aImg.data[idx + 3] = 255;
-
-      bImg.data[idx] = rough;
-      bImg.data[idx + 1] = rough;
-      bImg.data[idx + 2] = rough;
-      bImg.data[idx + 3] = 255;
-    }
-  }
-
-  aCtx.putImageData(aImg, 0, 0);
-  bCtx.putImageData(bImg, 0, 0);
-
-  const albedoMap = new THREE.CanvasTexture(albedoCanvas);
-  albedoMap.wrapS = THREE.RepeatWrapping;
-  albedoMap.wrapT = THREE.RepeatWrapping;
-  albedoMap.repeat.set(2.0, 2.0);
-  albedoMap.colorSpace = THREE.SRGBColorSpace;
-
-  const roughnessMap = new THREE.CanvasTexture(bumpCanvas);
-  roughnessMap.wrapS = THREE.RepeatWrapping;
-  roughnessMap.wrapT = THREE.RepeatWrapping;
-  roughnessMap.repeat.set(2.0, 2.0);
-
-  return { albedoMap, roughnessMap };
-}
-
-/**
  * Generates clean box-projected UVs when a loaded GLB mesh lacks UV coordinates.
  */
 function ensureBoxUVs(geometry: THREE.BufferGeometry) {
@@ -207,14 +292,14 @@ function ensureBoxUVs(geometry: THREE.BufferGeometry) {
     let u = 0;
     let v = 0;
     if (ax >= ay && ax >= az) {
-      u = z * 0.85;
-      v = y * 0.85;
+      u = z * 0.7;
+      v = y * 0.7;
     } else if (ay >= ax && ay >= az) {
-      u = x * 0.85;
-      v = z * 0.85;
+      u = x * 0.7;
+      v = z * 0.7;
     } else {
-      u = x * 0.85;
-      v = y * 0.85;
+      u = x * 0.7;
+      v = y * 0.7;
     }
 
     uvs[i * 2] = u;
@@ -222,141 +307,6 @@ function ensureBoxUVs(geometry: THREE.BufferGeometry) {
   }
 
   geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-}
-
-/**
- * Draws the exact official KVEE logo paths (from public/assets/logo.svg, viewBox 450x188)
- * onto a 2D canvas context.
- */
-function drawKveeLogoPath(ctx: CanvasRenderingContext2D) {
-  const poly1: [number, number][] = [
-    [65.5, 94.65],
-    [88.49, 64],
-    [130.07, 64],
-    [103.18, 97.65],
-    [140.06, 155],
-    [184.88, 155],
-    [140.15, 64],
-    [179.46, 64],
-    [196.34, 115],
-    [213.42, 64],
-    [250.1, 64],
-    [213.44, 155.26],
-    [321.5, 155.14],
-    [321.5, 128],
-    [259.5, 128],
-    [259.5, 103],
-    [321.5, 103],
-    [321.5, 88],
-    [260.5, 88],
-    [260.5, 64],
-    [321.5, 64],
-    [321.5, 33],
-    [65.5, 33],
-  ];
-  const poly2: [number, number][] = [
-    [67.5, 134.55],
-    [67.5, 155],
-    [103.39, 155],
-    [81.21, 120.93],
-  ];
-
-  ctx.beginPath();
-  poly1.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.beginPath();
-  poly2.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillRect(348.5, 68, 48, 17);
-  ctx.fillRect(348.5, 103, 48, 24);
-}
-
-/**
- * Generates fire-branded (pyrography) KVEE logo textures:
- * - Soft toasted scorch halo around the mark
- * - Deep charred carbon core inside the exact logo geometry
- * - Recessed negative bump map for realistic burned-in depth under grazing light
- */
-function createFireBrandTextures() {
-  const width = 1024;
-  const height = 512;
-
-  const colorCanvas = document.createElement('canvas');
-  colorCanvas.width = width;
-  colorCanvas.height = height;
-  const cCtx = colorCanvas.getContext('2d')!;
-
-  const bumpCanvas = document.createElement('canvas');
-  bumpCanvas.width = width;
-  bumpCanvas.height = height;
-  const bCtx = bumpCanvas.getContext('2d')!;
-
-  bCtx.fillStyle = '#e8e8e8';
-  bCtx.fillRect(0, 0, width, height);
-
-  const scale = 1.85;
-  const offsetX = (width - 450 * scale) * 0.5;
-  const offsetY = (height - 188 * scale) * 0.5;
-
-  // 1. Wide warm toasted scorch halo
-  cCtx.save();
-  cCtx.translate(offsetX, offsetY);
-  cCtx.scale(scale, scale);
-  cCtx.filter = 'blur(14px)';
-  cCtx.fillStyle = 'rgba(42, 16, 5, 0.72)';
-  drawKveeLogoPath(cCtx);
-  cCtx.restore();
-
-  // 2. Tighter dark burn rim
-  cCtx.save();
-  cCtx.translate(offsetX, offsetY);
-  cCtx.scale(scale, scale);
-  cCtx.filter = 'blur(5px)';
-  cCtx.fillStyle = 'rgba(20, 8, 2, 0.9)';
-  drawKveeLogoPath(cCtx);
-  cCtx.restore();
-
-  // 3. Crisp deep charred carbon brand core
-  cCtx.save();
-  cCtx.translate(offsetX, offsetY);
-  cCtx.scale(scale, scale);
-  cCtx.filter = 'blur(0.8px)';
-  cCtx.fillStyle = 'rgba(8, 3, 1, 0.96)';
-  drawKveeLogoPath(cCtx);
-  cCtx.restore();
-
-  // 4. Recessed pyrography bump groove
-  bCtx.save();
-  bCtx.translate(offsetX, offsetY);
-  bCtx.scale(scale, scale);
-  bCtx.filter = 'blur(2.5px)';
-  bCtx.fillStyle = '#141414';
-  drawKveeLogoPath(bCtx);
-  bCtx.restore();
-
-  const albedoMap = new THREE.CanvasTexture(colorCanvas);
-  albedoMap.colorSpace = THREE.SRGBColorSpace;
-
-  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
-
-  return { albedoMap, bumpMap };
-}
-
-function getMeshMaterialKind(
-  mesh: THREE.Mesh,
-  style: SculptureConfig['materialStyle']
-): 'wood' | 'metal' | 'brand' {
-  if (mesh.name === 'KveeFireBrand') return 'brand';
-  if (style === 'wood') return 'wood';
-  const name = mesh.name.toLowerCase();
-  if (name.includes('wood') || name.includes('plinth') || name.includes('base')) {
-    return 'wood';
-  }
-  return 'metal';
 }
 
 export function SculptureIntro({
@@ -367,99 +317,99 @@ export function SculptureIntro({
   onComplete,
 }: SculptureIntroProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [selectedId, setSelectedId] = useState<string>(getInitialSculptureId);
+  const [materialId, setMaterialId] = useState<IntroMaterialId>('silver');
   const [status, setStatus] = useState<'loading' | 'ready' | 'fading' | 'error'>('loading');
   const [isExiting, setIsExiting] = useState(false);
 
-  const selectedSculpture =
-    KVEE_SITE.sculptures.find((s) => s.id === selectedId) ?? KVEE_SITE.sculptures[0];
+  const selectedMaterial =
+    KVEE_SITE.introMaterials.find((m) => m.id === materialId) ?? KVEE_SITE.introMaterials[0];
 
   const themeRef = useRef<ThemeMode>(theme);
+  const materialIdRef = useRef<IntroMaterialId>(materialId);
   const triggerFadeRef = useRef<(() => void) | null>(null);
+
   const sceneRefs = useRef<{
-    scene: THREE.Scene;
     ambient: THREE.AmbientLight;
     keyLight: THREE.DirectionalLight;
     fillLight: THREE.DirectionalLight;
     rimLight: THREE.DirectionalLight;
     meshes: THREE.Mesh[];
-    materialStyle: SculptureConfig['materialStyle'];
+    textures: {
+      silver: { albedoMap: THREE.CanvasTexture; roughnessMap: THREE.CanvasTexture };
+      pumice: { albedoMap: THREE.CanvasTexture; bumpMap: THREE.CanvasTexture };
+      wood: { albedoMap: THREE.CanvasTexture; bumpMap: THREE.CanvasTexture };
+    };
   } | null>(null);
 
-  const handleSelectSculpture = (id: string) => {
-    if (status === 'fading' || id === selectedId) return;
-    kveeAudio.playSectionClick();
-    setSelectedId(id);
-    try {
-      window.localStorage.setItem(SCULPTURE_STORAGE_KEY, id);
-    } catch {
-      // Ignore storage errors
-    }
-  };
-
-  const applyThemeToScene = (mode: ThemeMode) => {
+  const applyLookToScene = (mode: ThemeMode, matId: IntroMaterialId) => {
     const refs = sceneRefs.current;
     if (!refs) return;
 
     const isDark = mode === 'dark';
-    refs.scene.background = null;
 
     refs.ambient.color.setHex(0xf4f4f0);
-    refs.ambient.intensity = isDark ? 0.55 : 0.85;
+    refs.ambient.intensity = isDark ? 0.58 : 0.88;
 
     refs.keyLight.color.setHex(0xf4f4f0);
-    refs.keyLight.intensity = isDark ? 2.4 : 1.75;
+    refs.keyLight.intensity = isDark ? 2.6 : 1.85;
 
     refs.fillLight.color.setHex(0xf4f4f0);
-    refs.fillLight.intensity = isDark ? 1.15 : 0.9;
+    refs.fillLight.intensity = isDark ? 1.2 : 0.95;
 
     refs.rimLight.color.setHex(0xf4f4f0);
-    refs.rimLight.intensity = isDark ? 1.85 : 0.85;
+    refs.rimLight.intensity = isDark ? 2.1 : 0.95;
 
-    const profileWoodTint = isDark ? 0xc29a76 : 0x8a6544;
-    const plinthWoodTint = isDark ? 0xb88c66 : 0x7e5838;
-    const woodEmissive = isDark ? 0x120a04 : 0x060301;
-
-    const metalTint = isDark ? 0xdde0e6 : 0xb4b8c0;
-    const metalEmissive = isDark ? 0x101216 : 0x050608;
-
-    refs.meshes.forEach((mesh, idx) => {
+    refs.meshes.forEach((mesh) => {
       const mat = mesh.material;
       if (!(mat instanceof THREE.MeshStandardMaterial)) return;
 
-      const kind = getMeshMaterialKind(mesh, refs.materialStyle);
-      if (kind === 'brand') {
-        mat.color.setHex(0xffffff);
-        mat.emissive.setHex(0x000000);
-        mat.metalness = 0.0;
-        mat.roughness = 0.96;
-        mat.bumpScale = 0.08;
-        mat.envMapIntensity = 0.08;
-      } else if (kind === 'wood') {
-        mat.color.setHex(
-          refs.materialStyle === 'wood' && idx === 0 ? profileWoodTint : plinthWoodTint
-        );
-        mat.emissive.setHex(woodEmissive);
-        mat.metalness = 0.06;
-        mat.roughness = isDark ? 0.68 : 0.74;
-        mat.bumpScale = isDark ? 0.032 : 0.028;
-        mat.envMapIntensity = 0.3;
+      if (matId === 'silver') {
+        mat.map = refs.textures.silver.albedoMap;
+        mat.bumpMap = refs.textures.silver.roughnessMap;
+        mat.roughnessMap = refs.textures.silver.roughnessMap;
+        mat.color.setHex(isDark ? 0xe8ecf2 : 0xc6ccd4);
+        mat.emissive.setHex(isDark ? 0x101318 : 0x050608);
+        mat.metalness = 0.94;
+        mat.roughness = isDark ? 0.18 : 0.22;
+        mat.bumpScale = 0.015;
+        mat.envMapIntensity = isDark ? 1.55 : 1.25;
+      } else if (matId === 'pumice') {
+        mat.map = refs.textures.pumice.albedoMap;
+        mat.bumpMap = refs.textures.pumice.bumpMap;
+        mat.roughnessMap = refs.textures.pumice.bumpMap;
+        mat.color.setHex(isDark ? 0xe8ecea : 0xcfd4d1);
+        mat.emissive.setHex(isDark ? 0x0b0c0c : 0x020202);
+        mat.metalness = 0.02;
+        mat.roughness = 0.94;
+        mat.bumpScale = isDark ? 0.11 : 0.095;
+        mat.envMapIntensity = 0.2;
       } else {
-        mat.color.setHex(metalTint);
-        mat.emissive.setHex(metalEmissive);
-        mat.metalness = 0.9;
-        mat.roughness = isDark ? 0.24 : 0.28;
-        mat.bumpScale = 0.018;
-        mat.envMapIntensity = isDark ? 1.35 : 1.1;
+        mat.map = refs.textures.wood.albedoMap;
+        mat.bumpMap = refs.textures.wood.bumpMap;
+        mat.roughnessMap = refs.textures.wood.bumpMap;
+        mat.color.setHex(isDark ? 0xc89e78 : 0x8e6644);
+        mat.emissive.setHex(isDark ? 0x120a04 : 0x060301);
+        mat.metalness = 0.06;
+        mat.roughness = isDark ? 0.66 : 0.72;
+        mat.bumpScale = isDark ? 0.032 : 0.028;
+        mat.envMapIntensity = 0.32;
       }
+
       mat.needsUpdate = true;
     });
   };
 
   useEffect(() => {
     themeRef.current = theme;
-    applyThemeToScene(theme);
-  }, [theme]);
+    materialIdRef.current = materialId;
+    applyLookToScene(theme, materialId);
+  }, [theme, materialId]);
+
+  const handleSelectMaterial = (id: IntroMaterialId) => {
+    if (status === 'fading' || id === materialId) return;
+    kveeAudio.playSectionClick();
+    setMaterialId(id);
+  };
 
   useEffect(() => {
     const container = containerRef.current;
@@ -477,8 +427,8 @@ export function SculptureIntro({
     const height = container.clientHeight || window.innerHeight;
 
     const camera = new THREE.PerspectiveCamera(38, width / height, 0.05, 100);
-    // Start at minimum zoom (widest framing) so the user can zoom in to inspect details
-    camera.position.set(0.6, 0.35, 7.8);
+    // Start at minimum zoom so the floating 3D KVEE logo has generous breathing room
+    camera.position.set(0.45, 0.22, 7.6);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -489,10 +439,10 @@ export function SculptureIntro({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMappingExposure = 1.08;
     container.appendChild(renderer.domElement);
 
-    // Subtle gallery environment reflection map so burnished metal catches crisp highlights
+    // Gallery environment map so silver catches crisp metallic highlights
     const pmrem = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
     const envRT = pmrem.fromScene(roomEnv, 0.04);
@@ -504,21 +454,21 @@ export function SculptureIntro({
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.enablePan = false;
-    controls.minDistance = 2.0;
-    controls.maxDistance = 8.2;
+    controls.minDistance = 2.2;
+    controls.maxDistance = 8.4;
     controls.minPolarAngle = 0;
     controls.maxPolarAngle = Math.PI;
     controls.autoRotate = true;
-    controls.autoRotateSpeed = 1.15;
+    controls.autoRotateSpeed = 1.0;
 
-    const ambient = new THREE.AmbientLight(0xf4f4f0, 0.55);
-    const keyLight = new THREE.DirectionalLight(0xf4f4f0, 2.4);
+    const ambient = new THREE.AmbientLight(0xf4f4f0, 0.58);
+    const keyLight = new THREE.DirectionalLight(0xf4f4f0, 2.6);
     keyLight.position.set(3.5, 5.0, 4.5);
 
-    const fillLight = new THREE.DirectionalLight(0xf4f4f0, 1.15);
+    const fillLight = new THREE.DirectionalLight(0xf4f4f0, 1.2);
     fillLight.position.set(-4.0, 1.5, 2.5);
 
-    const rimLight = new THREE.DirectionalLight(0xf4f4f0, 1.85);
+    const rimLight = new THREE.DirectionalLight(0xf4f4f0, 2.1);
     rimLight.position.set(0.0, 3.0, -5.0);
 
     scene.add(ambient, keyLight, fillLight, rimLight);
@@ -526,26 +476,26 @@ export function SculptureIntro({
     const pivotGroup = new THREE.Group();
     scene.add(pivotGroup);
 
+    const silverTextures = createBrushedSilverTextures();
+    const pumiceTextures = createPumiceTextures();
     const woodTextures = createWoodTextures();
-    const metalTextures = createBrushedMetalTextures();
-    const fireBrandTextures = createFireBrandTextures();
+
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    silverTextures.albedoMap.anisotropy = maxAniso;
+    silverTextures.roughnessMap.anisotropy = maxAniso;
+    pumiceTextures.albedoMap.anisotropy = maxAniso;
+    pumiceTextures.bumpMap.anisotropy = maxAniso;
     woodTextures.albedoMap.anisotropy = maxAniso;
     woodTextures.bumpMap.anisotropy = maxAniso;
-    metalTextures.albedoMap.anisotropy = maxAniso;
-    metalTextures.roughnessMap.anisotropy = maxAniso;
-    fireBrandTextures.albedoMap.anisotropy = maxAniso;
-    fireBrandTextures.bumpMap.anisotropy = maxAniso;
 
     let loadedMeshes: THREE.Mesh[] = [];
     let isFading = false;
     let fadeElapsed = 0;
-    let baseModelScale = 1;
     let rawMaxDim = 1;
 
     const computeViewportScale = (w: number, h: number, maxDim: number) => {
       const aspect = w / Math.max(h, 1);
-      const targetVisualSize = aspect < 0.85 ? 1.9 : aspect < 1.2 ? 2.2 : 2.45;
+      const targetVisualSize = aspect < 0.85 ? 2.1 : aspect < 1.2 ? 2.65 : 3.1;
       return maxDim > 0 ? targetVisualSize / maxDim : 1;
     };
 
@@ -564,7 +514,7 @@ export function SculptureIntro({
 
     const loader = new GLTFLoader();
     loader.load(
-      selectedSculpture.modelPath,
+      KVEE_SITE.sculptureModelPath,
       (gltf) => {
         if (disposed) return;
 
@@ -574,37 +524,19 @@ export function SculptureIntro({
         root.traverse((obj) => {
           if (obj instanceof THREE.Mesh) {
             ensureBoxUVs(obj.geometry);
-            const kind = getMeshMaterialKind(obj, selectedSculpture.materialStyle);
-
-            if (kind === 'wood') {
-              obj.material = new THREE.MeshStandardMaterial({
-                color: 0xc29a76,
-                map: woodTextures.albedoMap,
-                bumpMap: woodTextures.bumpMap,
-                bumpScale: 0.032,
-                roughnessMap: woodTextures.bumpMap,
-                metalness: 0.06,
-                roughness: 0.68,
-                envMapIntensity: 0.3,
-                side: THREE.DoubleSide,
-                transparent: true,
-                opacity: 1,
-              });
-            } else {
-              obj.material = new THREE.MeshStandardMaterial({
-                color: 0xdde0e6,
-                map: metalTextures.albedoMap,
-                bumpMap: metalTextures.roughnessMap,
-                bumpScale: 0.018,
-                roughnessMap: metalTextures.roughnessMap,
-                metalness: 0.9,
-                roughness: 0.24,
-                envMapIntensity: 1.35,
-                side: THREE.DoubleSide,
-                transparent: true,
-                opacity: 1,
-              });
-            }
+            obj.material = new THREE.MeshStandardMaterial({
+              color: 0xe8ecf2,
+              map: silverTextures.albedoMap,
+              bumpMap: silverTextures.roughnessMap,
+              roughnessMap: silverTextures.roughnessMap,
+              metalness: 0.94,
+              roughness: 0.18,
+              bumpScale: 0.015,
+              envMapIntensity: 1.55,
+              side: THREE.DoubleSide,
+              transparent: true,
+              opacity: 1,
+            });
             meshes.push(obj);
           }
         });
@@ -615,47 +547,8 @@ export function SculptureIntro({
         const center = box.getCenter(new THREE.Vector3());
         rawMaxDim = Math.max(size.x, size.y, size.z, 0.001);
 
-        // Stamp fire-branded KVEE logo directly onto the underside of the wooden base
-        const baseWoodMesh =
-          meshes.find((m) => {
-            const n = m.name.toLowerCase();
-            return n.includes('pedestalcore') || n.includes('baseplinth') || n.includes('plinth');
-          }) ?? meshes[meshes.length - 1];
-
-        if (baseWoodMesh) {
-          const baseBox = new THREE.Box3().setFromObject(baseWoodMesh);
-          const baseSize = baseBox.getSize(new THREE.Vector3());
-          const baseCenter = baseBox.getCenter(new THREE.Vector3());
-          const brandW = Math.min(baseSize.x * 0.62, baseSize.z * 1.15);
-          const brandH = brandW * (512 / 1024);
-
-          const brandGeo = new THREE.PlaneGeometry(brandW, brandH);
-          const brandMat = new THREE.MeshStandardMaterial({
-            map: fireBrandTextures.albedoMap,
-            bumpMap: fireBrandTextures.bumpMap,
-            bumpScale: 0.08,
-            metalness: 0.0,
-            roughness: 0.96,
-            envMapIntensity: 0.08,
-            transparent: true,
-            opacity: 1,
-            depthWrite: false,
-            polygonOffset: true,
-            polygonOffsetFactor: -2,
-            polygonOffsetUnits: -2,
-            side: THREE.FrontSide,
-          });
-          const brandMesh = new THREE.Mesh(brandGeo, brandMat);
-          brandMesh.name = 'KveeFireBrand';
-          // Face downward (+PI/2 around X) flush against the underside of the wooden base
-          brandMesh.rotation.x = Math.PI / 2;
-          brandMesh.position.set(baseCenter.x, baseBox.min.y - 0.0025, baseCenter.z);
-          root.add(brandMesh);
-          meshes.push(brandMesh);
-        }
-
         root.position.sub(center);
-        baseModelScale = computeViewportScale(
+        const baseModelScale = computeViewportScale(
           container.clientWidth || window.innerWidth,
           container.clientHeight || window.innerHeight,
           rawMaxDim
@@ -666,15 +559,18 @@ export function SculptureIntro({
         loadedMeshes = meshes;
 
         sceneRefs.current = {
-          scene,
           ambient,
           keyLight,
           fillLight,
           rimLight,
           meshes: loadedMeshes,
-          materialStyle: selectedSculpture.materialStyle,
+          textures: {
+            silver: silverTextures,
+            pumice: pumiceTextures,
+            wood: woodTextures,
+          },
         };
-        applyThemeToScene(themeRef.current);
+        applyLookToScene(themeRef.current, materialIdRef.current);
         setStatus('ready');
       },
       undefined,
@@ -734,12 +630,12 @@ export function SculptureIntro({
       camera.aspect = w / Math.max(h, 1);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
-      baseModelScale = computeViewportScale(w, h, rawMaxDim);
-      pivotGroup.scale.setScalar(baseModelScale);
+      pivotGroup.scale.setScalar(computeViewportScale(w, h, rawMaxDim));
     };
     window.addEventListener('resize', onResize);
 
     const clock = new THREE.Clock();
+    let floatElapsed = 0;
     let completedNotified = false;
 
     const animate = () => {
@@ -747,6 +643,12 @@ export function SculptureIntro({
       rafId = requestAnimationFrame(animate);
 
       const dt = Math.min(clock.getDelta(), 0.05);
+      floatElapsed += dt;
+
+      // Smooth weightless floating motion for the 3D KVEE logo
+      pivotGroup.position.y = Math.sin(floatElapsed * 1.35) * 0.14;
+      pivotGroup.rotation.z = Math.sin(floatElapsed * 0.85) * 0.032;
+      pivotGroup.rotation.x = Math.cos(floatElapsed * 0.72) * 0.04;
 
       if (isFading) {
         fadeElapsed += dt;
@@ -788,12 +690,12 @@ export function SculptureIntro({
           m.material.dispose();
         }
       });
+      silverTextures.albedoMap.dispose();
+      silverTextures.roughnessMap.dispose();
+      pumiceTextures.albedoMap.dispose();
+      pumiceTextures.bumpMap.dispose();
       woodTextures.albedoMap.dispose();
       woodTextures.bumpMap.dispose();
-      metalTextures.albedoMap.dispose();
-      metalTextures.roughnessMap.dispose();
-      fireBrandTextures.albedoMap.dispose();
-      fireBrandTextures.bumpMap.dispose();
       envRT.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
@@ -801,12 +703,12 @@ export function SculptureIntro({
       }
       sceneRefs.current = null;
     };
-  }, [onComplete, selectedSculpture.modelPath, selectedSculpture.materialStyle]);
+  }, [onComplete]);
 
   return (
     <section
       className={`sculpture-intro ${isExiting ? 'sculpture-intro--exiting' : ''}`}
-      aria-label="KVEE 3D Sculpture Introduction"
+      aria-label="KVEE 3D Logo Introduction"
     >
       <img
         src={KVEE_SITE.backgroundTexture}
@@ -818,21 +720,25 @@ export function SculptureIntro({
         <div className="top-bar__brand" style={{ pointerEvents: 'none' }}>
           <KveeLogo height={20} />
         </div>
-        <div className="sculpture-intro__switcher" role="tablist" aria-label="Scegli installazione 3D">
-          {KVEE_SITE.sculptures.map((sc) => {
-            const active = sc.id === selectedSculpture.id;
+        <div
+          className="sculpture-intro__switcher"
+          role="tablist"
+          aria-label="Scegli materiale logo 3D KVEE"
+        >
+          {KVEE_SITE.introMaterials.map((mat) => {
+            const active = mat.id === selectedMaterial.id;
             return (
               <button
-                key={sc.id}
+                key={mat.id}
                 type="button"
                 role="tab"
                 aria-selected={active}
                 className="sculpture-intro__switch-btn mono"
                 data-active={active}
                 disabled={status === 'fading'}
-                onClick={() => handleSelectSculpture(sc.id)}
+                onClick={() => handleSelectMaterial(mat.id)}
               >
-                {sc.label}
+                {mat.label}
               </button>
             );
           })}
@@ -872,7 +778,7 @@ export function SculptureIntro({
               pointerEvents: 'none',
             }}
           >
-            LOADING 3D SCULPTURE...
+            LOADING 3D LOGO...
           </div>
         )}
         {status === 'error' && (
@@ -890,7 +796,7 @@ export function SculptureIntro({
               letterSpacing: '0.14em',
             }}
           >
-            <span>UNABLE TO LOAD {selectedSculpture.modelPath}</span>
+            <span>UNABLE TO LOAD {KVEE_SITE.sculptureModelPath}</span>
             <button type="button" className="masthead__btn mono" onClick={onComplete}>
               {KVEE_SITE.intro.skipLabel}
             </button>
@@ -902,11 +808,11 @@ export function SculptureIntro({
               type="button"
               className="sculpture-intro__cta mono"
               onClick={() => triggerFadeRef.current?.()}
-              aria-label={`Enter KVEE archive from ${selectedSculpture.title}`}
+              aria-label="Enter KVEE archive"
             >
               <span className="sculpture-intro__cta-label">ENTER</span>
               <span className="sculpture-intro__cta-sub" aria-hidden="true">
-                {selectedSculpture.title} ↗
+                {selectedMaterial.title} ↗
               </span>
             </button>
           </div>
@@ -917,7 +823,7 @@ export function SculptureIntro({
         <div className="sculpture-intro__hint">
           <span>{KVEE_SITE.intro.dragHint}</span>
           <span className="sculpture-intro__hint-secondary">/</span>
-          <span className="sculpture-intro__hint-secondary">{selectedSculpture.subtitle}</span>
+          <span className="sculpture-intro__hint-secondary">{selectedMaterial.subtitle}</span>
         </div>
         <button
           type="button"
