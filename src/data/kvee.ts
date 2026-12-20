@@ -91,9 +91,9 @@ export interface ExhibitionHotspot {
   medium: string;
   dimensions: string;
   wall: string;
-  /** Horizontal normalized UV position on 360.png (0 = left edge, 1 = right edge) */
+  /** Horizontal normalized UV position on 360.jpg (0 = left edge, 1 = right edge) */
   u: number;
-  /** Vertical normalized UV position on 360.png (0 = bottom, 1 = top) */
+  /** Vertical normalized UV position on 360.jpg (0 = bottom, 1 = top) */
   v: number;
 }
 
