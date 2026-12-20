@@ -5,6 +5,8 @@ interface ArtworkLightboxProps {
   sectionTitle: string;
   artworks: ArtworkItem[];
   activeIndex: number;
+  inverted?: boolean;
+  onToggleInvert?: () => void;
   onClose: () => void;
   onNavigate: (nextIndex: number) => void;
 }
@@ -13,6 +15,8 @@ export function ArtworkLightbox({
   sectionTitle,
   artworks,
   activeIndex,
+  inverted = false,
+  onToggleInvert,
   onClose,
   onNavigate,
 }: ArtworkLightboxProps) {
@@ -62,11 +66,17 @@ export function ArtworkLightbox({
         <img
           src={current.image}
           alt={current.title}
-          className="lightbox-stage__img"
+          className={`lightbox-stage__img${
+            inverted ? ' lightbox-stage__img--inverted' : ''
+          }`}
         />
       </div>
 
-      <footer className="lightbox-footer">
+      <footer
+        className={`lightbox-footer${
+          onToggleInvert ? ' lightbox-footer--with-invert' : ''
+        }`}
+      >
         <div className="lightbox-footer__meta mono">
           <span>{current.year}</span>
           <span>/</span>
@@ -74,6 +84,18 @@ export function ArtworkLightbox({
           <span>/</span>
           <span>{current.dimensions}</span>
         </div>
+        {onToggleInvert && (
+          <button
+            type="button"
+            className={`lightbox-nav-btn mono${
+              inverted ? ' lightbox-nav-btn--active' : ''
+            }`}
+            onClick={onToggleInvert}
+            aria-pressed={inverted}
+          >
+            {inverted ? '◑ N/B → B/N' : '◐ B/N → N/B'}
+          </button>
+        )}
         <button
           type="button"
           className="lightbox-nav-btn mono"

@@ -23,6 +23,7 @@ export function App() {
   const [showIntro, setShowIntro] = useState<boolean>(true);
   const [showExhibition360, setShowExhibition360] = useState<boolean>(false);
   const [musicPlaying, setMusicPlaying] = useState<boolean>(false);
+  const [invertGrafica, setInvertGrafica] = useState<boolean>(false);
   const [activeSectionId, setActiveSectionId] = useState<string>(KVEE_SECTIONS[0].id);
   const [cardScales, setCardScales] = useState<number[]>(() =>
     KVEE_SECTIONS.map(() => 1)
@@ -31,6 +32,7 @@ export function App() {
     KVEE_SECTIONS.map(() => undefined)
   );
   const [lightbox, setLightbox] = useState<{
+    sectionId: string;
     sectionTitle: string;
     artworks: ArtworkItem[];
     index: number;
@@ -83,6 +85,11 @@ export function App() {
 
   const toggleAudio = useCallback(() => {
     kveeAudio.toggleMusic();
+  }, []);
+
+  const toggleInvertGrafica = useCallback(() => {
+    kveeAudio.playUiTick();
+    setInvertGrafica((prev) => !prev);
   }, []);
 
   const handleIntroComplete = useCallback(() => {
@@ -215,6 +222,7 @@ export function App() {
       kveeAudio.playUiTick();
       const idx = section.artworks.findIndex((a) => a.id === artwork.id);
       setLightbox({
+        sectionId: section.id,
         sectionTitle: section.title,
         artworks: section.artworks,
         index: idx >= 0 ? idx : 0,
@@ -338,6 +346,10 @@ export function App() {
               stickyTop={cardStickyTops[index]}
               onHeaderClick={scrollToSection}
               onSelectArtwork={handleSelectArtwork}
+              invertArtworks={section.id === 'grafica' ? invertGrafica : false}
+              onToggleInvertArtworks={
+                section.id === 'grafica' ? toggleInvertGrafica : undefined
+              }
               sentinelRef={(el) => {
                 sentinelRefs.current[section.id] = el;
               }}
@@ -374,6 +386,10 @@ export function App() {
           sectionTitle={lightbox.sectionTitle}
           artworks={lightbox.artworks}
           activeIndex={lightbox.index}
+          inverted={lightbox.sectionId === 'grafica' ? invertGrafica : false}
+          onToggleInvert={
+            lightbox.sectionId === 'grafica' ? toggleInvertGrafica : undefined
+          }
           onClose={() => setLightbox(null)}
           onNavigate={(nextIndex) =>
             setLightbox((prev) => (prev ? { ...prev, index: nextIndex } : null))

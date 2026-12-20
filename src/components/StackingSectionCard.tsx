@@ -8,6 +8,8 @@ interface StackingSectionCardProps {
   stickyTop?: number;
   onHeaderClick: (sectionId: string) => void;
   onSelectArtwork: (section: KveeSection, artwork: ArtworkItem) => void;
+  invertArtworks?: boolean;
+  onToggleInvertArtworks?: () => void;
   sentinelRef: (el: HTMLDivElement | null) => void;
   wrapperRef: (el: HTMLElement | null) => void;
 }
@@ -19,6 +21,8 @@ export function StackingSectionCard({
   stickyTop,
   onHeaderClick,
   onSelectArtwork,
+  invertArtworks = false,
+  onToggleInvertArtworks,
   sentinelRef,
   wrapperRef,
 }: StackingSectionCardProps) {
@@ -72,37 +76,62 @@ export function StackingSectionCard({
         <div className={`stack-card${cardToneClass}`}>
           <div className="stack-card__body">
             {section.kind === 'gallery' && section.artworks && (
-              <div className="gallery-grid">
-                {section.artworks.map((work) => (
-                  <button
-                    key={work.id}
-                    type="button"
-                    className="artwork-card"
-                    onClick={() => onSelectArtwork(section, work)}
-                    aria-label={`${work.title} (${work.year})`}
-                  >
-                    <div className="artwork-card__frame">
-                      <img
-                        src={work.image}
-                        alt={work.title}
-                        loading="lazy"
-                        decoding="async"
-                        className="artwork-card__img"
-                      />
-                    </div>
-                    <div className="artwork-card__meta">
-                      <div className="artwork-card__top-row mono">
-                        <span>{work.index}</span>
-                        <span>{work.year}</span>
+              <>
+                {onToggleInvertArtworks && (
+                  <div className="grafica-toolbar">
+                    <span className="grafica-toolbar__label mono">
+                      {invertArtworks
+                        ? 'POLARITÀ GRAFICA: NERO / BIANCO (INVERTITO)'
+                        : 'POLARITÀ GRAFICA: BIANCO / NERO (ORIGINALE)'}
+                    </span>
+                    <button
+                      type="button"
+                      className={`grafica-invert-btn mono${
+                        invertArtworks ? ' grafica-invert-btn--active' : ''
+                      }`}
+                      onClick={onToggleInvertArtworks}
+                      aria-pressed={invertArtworks}
+                    >
+                      {invertArtworks
+                        ? '◑ INVERTI N/B → B/N'
+                        : '◐ INVERTI B/N → N/B'}
+                    </button>
+                  </div>
+                )}
+                <div className="gallery-grid">
+                  {section.artworks.map((work) => (
+                    <button
+                      key={work.id}
+                      type="button"
+                      className="artwork-card"
+                      onClick={() => onSelectArtwork(section, work)}
+                      aria-label={`${work.title} (${work.year})`}
+                    >
+                      <div className="artwork-card__frame">
+                        <img
+                          src={work.image}
+                          alt={work.title}
+                          loading="lazy"
+                          decoding="async"
+                          className={`artwork-card__img${
+                            invertArtworks ? ' artwork-card__img--inverted' : ''
+                          }`}
+                        />
                       </div>
-                      <h3 className="artwork-card__title">{work.title}</h3>
-                      <p className="artwork-card__details mono">
-                        {work.medium} — {work.dimensions}
-                      </p>
-                    </div>
-                  </button>
-                ))}
-              </div>
+                      <div className="artwork-card__meta">
+                        <div className="artwork-card__top-row mono">
+                          <span>{work.index}</span>
+                          <span>{work.year}</span>
+                        </div>
+                        <h3 className="artwork-card__title">{work.title}</h3>
+                        <p className="artwork-card__details mono">
+                          {work.medium} — {work.dimensions}
+                        </p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </>
             )}
 
             {section.kind === 'masonry' && section.artworks && (
