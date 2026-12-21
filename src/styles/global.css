@@ -1334,81 +1334,116 @@ img {
   color: var(--bg);
 }
 
-/* Immersive 360° Exhibition Pins & Zoom-Reveal Artwork Card */
-.exhibition-pins-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  overflow: hidden;
+/* 3D Museum Gallery (3-State UX) & Native High-Res Dark Focus Mode */
+.museum-hud-top,
+.museum-hud-bottom {
+  transition: opacity 280ms ease, transform 280ms ease;
 }
 
-.exhibition-pin {
-  position: absolute;
-  top: 0;
-  left: 0;
-  opacity: 0;
-  pointer-events: none;
+.museum-hud--hidden {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.museum-hud-title {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-width: 96px;
-  max-width: 142px;
-  padding: 5px 8px 6px;
-  border: 1px solid #0a0a0a;
-  border-top: 2px solid #0a0a0a;
-  background-color: rgba(244, 244, 240, 0.94);
-  color: #0a0a0a;
-  text-align: left;
-  transition: opacity 160ms ease, background-color 140ms ease, color 140ms ease;
-}
-
-.exhibition-pin:hover,
-.exhibition-pin--active {
-  background-color: #0a0a0a;
-  color: #f4f4f0;
-  border-color: #f4f4f0;
-}
-
-.exhibition-pin__meta {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 8px;
-  font-size: 8.5px;
-  letter-spacing: 0.12em;
+  padding: 0 18px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  opacity: 0.78;
-}
-
-.exhibition-pin__title {
-  width: 100%;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  white-space: nowrap;
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.exhibition-info-card {
+.museum-loader {
   position: absolute;
-  right: 20px;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background-color: rgba(10, 10, 10, 0.86);
+  color: #f4f4f0;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.museum-loader strong {
+  font-size: 14px;
+  letter-spacing: 0.14em;
+}
+
+.museum-hover-pill {
+  position: absolute;
+  left: 50%;
+  bottom: 66px;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 16px;
+  border: 1px solid var(--fg);
+  background-color: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--fg);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  pointer-events: none;
+  white-space: nowrap;
+  animation: museumFadeUp 180ms ease-out;
+}
+
+.museum-hover-pill strong {
+  font-weight: 700;
+}
+
+.museum-inspect-hint {
+  position: absolute;
+  top: calc(var(--topbar-h, 56px) + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  padding: 7px 14px;
+  border: 1px solid var(--fg);
+  background-color: color-mix(in srgb, var(--bg) 84%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--fg);
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  pointer-events: none;
+  white-space: nowrap;
+  animation: museumFadeUp 220ms ease-out;
+}
+
+/* State 2: Museum Plaque Overlay */
+.museum-plaque {
+  position: absolute;
+  right: 22px;
   bottom: 68px;
   z-index: 6;
-  width: min(360px, calc(100vw - 24px));
-  background-color: var(--bg);
+  width: min(390px, calc(100vw - 24px));
+  background-color: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   color: var(--fg);
   border: 1px solid var(--fg);
   display: flex;
   flex-direction: column;
-  animation: exhibitionCardIn 180ms ease-out;
+  animation: museumFadeUp 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes exhibitionCardIn {
+@keyframes museumFadeUp {
   from {
     opacity: 0;
     transform: translateY(10px);
@@ -1419,7 +1454,23 @@ img {
   }
 }
 
-.exhibition-info-card__top {
+.museum-hover-pill,
+.museum-inspect-hint {
+  animation-name: museumFadeCentered;
+}
+
+@keyframes museumFadeCentered {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.museum-plaque__header {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1431,14 +1482,21 @@ img {
   text-transform: uppercase;
 }
 
-.exhibition-info-card__main {
-  padding: 14px;
+.museum-plaque__body {
+  padding: 16px 14px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.exhibition-info-card__title {
+.museum-plaque__title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.museum-plaque__title {
   margin: 0;
   font-size: 18px;
   font-weight: 700;
@@ -1446,14 +1504,28 @@ img {
   text-transform: uppercase;
 }
 
-.exhibition-info-card__medium {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.45;
+.museum-plaque__year {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  flex-shrink: 0;
 }
 
-.exhibition-info-card__dims {
-  margin-top: 4px;
+.museum-plaque__medium {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  opacity: 0.88;
+}
+
+.museum-plaque__desc {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  opacity: 0.82;
+}
+
+.museum-plaque__dims {
+  margin-top: 6px;
   padding-top: 10px;
   border-top: 1px solid var(--fg);
   display: flex;
@@ -1464,30 +1536,232 @@ img {
   text-transform: uppercase;
 }
 
-.exhibition-info-card__actions {
+.museum-plaque__actions {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   border-top: 1px solid var(--fg);
 }
 
-.exhibition-info-card__btn {
+.museum-plaque__btn {
   border: 0;
   border-right: 1px solid var(--fg);
-  padding: 10px 8px;
+  padding: 11px 6px;
   font-size: 10px;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  background-color: var(--bg);
+  background-color: transparent;
   color: var(--fg);
+  transition: background-color 140ms ease, color 140ms ease;
 }
 
-.exhibition-info-card__btn:last-child {
+.museum-plaque__btn:last-child {
   border-right: 0;
 }
 
-.exhibition-info-card__btn:hover {
+.museum-plaque__btn:hover,
+.museum-plaque__btn--primary {
   background-color: var(--fg);
   color: var(--bg);
+}
+
+.museum-plaque__btn--primary:hover {
+  opacity: 0.86;
+}
+
+/* State 3: Dark Focus Mode — Native Full-Resolution DOM Inspector */
+.dark-focus-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background-color: #080808;
+  color: #f4f4f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: darkFocusIn 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes darkFocusIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.dark-focus-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(20px, 4vh, 48px) clamp(16px, 4vw, 48px);
+  cursor: zoom-in;
+  touch-action: none;
+  user-select: none;
+}
+
+.dark-focus-stage--zoomed {
+  cursor: grab;
+}
+
+.dark-focus-stage--dragging {
+  cursor: grabbing;
+}
+
+/* Subtle museum studio spotlight behind transparent PNG artwork so dark frames & wires stay razor-sharp */
+.dark-focus-halo {
+  position: absolute;
+  width: min(76vmin, 760px);
+  height: min(76vmin, 760px);
+  background: radial-gradient(
+    circle,
+    rgba(244, 244, 240, 0.16) 0%,
+    rgba(244, 244, 240, 0.05) 48%,
+    rgba(8, 8, 8, 0) 76%
+  );
+  pointer-events: none;
+}
+
+.dark-focus-loading {
+  position: absolute;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #f4f4f0;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.dark-focus-img {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  will-change: transform;
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+.dark-focus-img--ready {
+  opacity: 1;
+}
+
+.dark-focus-close {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 98;
+  border: 1px solid rgba(244, 244, 240, 0.45);
+  background-color: rgba(8, 8, 8, 0.75);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #f4f4f0;
+  padding: 10px 16px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.dark-focus-close:hover {
+  background-color: #f4f4f0;
+  color: #080808;
+}
+
+.dark-focus-controls {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 98;
+  display: inline-flex;
+  border: 1px solid rgba(244, 244, 240, 0.4);
+  background-color: rgba(8, 8, 8, 0.76);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.dark-focus-ctrl-btn {
+  border: 0;
+  border-right: 1px solid rgba(244, 244, 240, 0.3);
+  background: transparent;
+  color: #f4f4f0;
+  padding: 9px 14px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.dark-focus-ctrl-btn:last-child {
+  border-right: 0;
+}
+
+.dark-focus-ctrl-btn:hover:not(:disabled) {
+  background-color: #f4f4f0;
+  color: #080808;
+}
+
+.dark-focus-ctrl-btn:disabled {
+  opacity: 0.35;
+}
+
+.dark-focus-ctrl-readout {
+  min-width: 64px;
+  text-align: center;
+}
+
+.dark-focus-hint {
+  position: fixed;
+  left: 18px;
+  bottom: 24px;
+  z-index: 98;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(244, 244, 240, 0.56);
+  pointer-events: none;
+}
+
+@media (max-width: 768px) {
+  .museum-plaque {
+    left: 10px;
+    right: 10px;
+    bottom: 58px;
+    width: auto;
+  }
+
+  .museum-plaque__body {
+    padding: 12px;
+    gap: 6px;
+  }
+
+  .museum-plaque__title {
+    font-size: 15px;
+  }
+
+  .museum-plaque__desc {
+    display: none;
+  }
+
+  .museum-inspect-hint {
+    font-size: 9px;
+    padding: 6px 10px;
+    max-width: calc(100vw - 20px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .museum-hover-pill {
+    display: none;
+  }
+
+  .dark-focus-hint {
+    display: none;
+  }
 }
 
 .exhibition-hud-bottom {

@@ -11,6 +11,7 @@
     "deploy": "npm run build && node scripts/deploy-gh-pages.mjs"
   },
   "dependencies": {
+    "gsap": "^3.15.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "three": "^0.174.0"
