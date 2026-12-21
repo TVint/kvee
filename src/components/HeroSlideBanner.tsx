@@ -9,6 +9,7 @@ interface BannerSlide {
 
 interface HeroSlideBannerProps {
   onSelectArtwork: (section: KveeSection, artwork: ArtworkItem) => void;
+  onOpenExhibition3D: () => void;
 }
 
 function shuffleSlides(items: BannerSlide[]): BannerSlide[] {
@@ -23,7 +24,10 @@ function shuffleSlides(items: BannerSlide[]): BannerSlide[] {
 const SECTION_CYCLE_ORDER = ['grafica', 'pittura', 'installazione'] as const;
 const MIN_HI_RES_WIDTH = 1200;
 
-export function HeroSlideBanner({ onSelectArtwork }: HeroSlideBannerProps) {
+export function HeroSlideBanner({
+  onSelectArtwork,
+  onOpenExhibition3D,
+}: HeroSlideBannerProps) {
   const initialSlides = useMemo<BannerSlide[]>(() => {
     const pools: Record<string, BannerSlide[]> = {
       grafica: [],
@@ -142,6 +146,21 @@ export function HeroSlideBanner({ onSelectArtwork }: HeroSlideBannerProps) {
             </button>
           );
         })}
+
+        <div className="hero-banner__cta-wrap">
+          <button
+            type="button"
+            className="hero-banner__cta cta-aqua mono"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenExhibition3D();
+            }}
+            aria-label="Apri la Galleria Museale 3D"
+          >
+            <span className="hero-banner__cta-title">ESPOSIZIONE 3D</span>
+            <span className="hero-banner__cta-sub">ENTRA NELLA GALLERIA ↗</span>
+          </button>
+        </div>
       </div>
 
       <div className="hero-banner__bar mono">

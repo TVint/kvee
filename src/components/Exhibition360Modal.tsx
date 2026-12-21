@@ -13,7 +13,6 @@ import { kveeAudio } from '../audio/kveeAudio';
 
 interface Exhibition360ModalProps {
   theme: ThemeMode;
-  onToggleTheme: () => void;
   onClose: () => void;
 }
 
@@ -224,7 +223,6 @@ function createFloorTextures(): {
 
 export function Exhibition360Modal({
   theme,
-  onToggleTheme,
   onClose,
 }: Exhibition360ModalProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -1172,14 +1170,6 @@ export function Exhibition360Modal({
             : KVEE_SITE.exhibition360.eyebrow}
         </div>
         <div className="top-bar__actions">
-          <button
-            type="button"
-            className="top-bar__action-btn mono"
-            onClick={onToggleTheme}
-            aria-label="Cambia tema chiaro o scuro"
-          >
-            {theme === 'dark' ? 'LIGHT' : 'DARK'}
-          </button>
           <button
             type="button"
             className="top-bar__action-btn mono"

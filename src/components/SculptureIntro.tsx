@@ -10,7 +10,6 @@ import { kveeAudio } from '../audio/kveeAudio';
 interface SculptureIntroProps {
   theme: ThemeMode;
   musicPlaying: boolean;
-  onToggleTheme: () => void;
   onToggleAudio: () => void;
   onComplete: () => void;
 }
@@ -312,7 +311,6 @@ function ensureBoxUVs(geometry: THREE.BufferGeometry) {
 export function SculptureIntro({
   theme,
   musicPlaying,
-  onToggleTheme,
   onToggleAudio,
   onComplete,
 }: SculptureIntroProps) {
@@ -752,14 +750,6 @@ export function SculptureIntro({
           >
             {musicPlaying ? '♪ ON' : '♪ OFF'}
           </button>
-          <button
-            type="button"
-            className="top-bar__action-btn mono"
-            onClick={onToggleTheme}
-            aria-label="Toggle Dark and Light theme"
-          >
-            {theme === 'dark' ? 'LIGHT' : 'DARK'}
-          </button>
         </div>
       </header>
 
@@ -806,7 +796,7 @@ export function SculptureIntro({
           <div className="sculpture-intro__cta-wrap">
             <button
               type="button"
-              className="sculpture-intro__cta mono"
+              className="sculpture-intro__cta cta-aqua mono"
               onClick={() => triggerFadeRef.current?.()}
               aria-label="Enter KVEE archive"
             >
@@ -827,7 +817,7 @@ export function SculptureIntro({
         </div>
         <button
           type="button"
-          className="sculpture-intro__btn"
+          className="sculpture-intro__btn cta-aqua"
           onClick={() => triggerFadeRef.current?.()}
         >
           {KVEE_SITE.intro.skipLabel}

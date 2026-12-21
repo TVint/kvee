@@ -18,8 +18,8 @@ import { ArtworkLightbox } from './components/ArtworkLightbox';
 import { kveeAudio } from './audio/kveeAudio';
 
 export function App() {
-  // Default Dark theme strictly enforced per guardrails
-  const [theme, setTheme] = useState<ThemeMode>('dark');
+  // Permanently locked to Dark theme
+  const theme: ThemeMode = 'dark';
   const [showIntro, setShowIntro] = useState<boolean>(true);
   const [showExhibition360, setShowExhibition360] = useState<boolean>(false);
   const [musicPlaying, setMusicPlaying] = useState<boolean>(false);
@@ -78,13 +78,13 @@ export function App() {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, []);
 
-  const toggleTheme = useCallback(() => {
-    kveeAudio.playUiTick();
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  }, []);
-
   const toggleAudio = useCallback(() => {
     kveeAudio.toggleMusic();
+  }, []);
+
+  const openExhibition3D = useCallback(() => {
+    kveeAudio.playSectionClick();
+    setShowExhibition360(true);
   }, []);
 
   const toggleInvertGrafica = useCallback(() => {
@@ -241,7 +241,6 @@ export function App() {
         <SculptureIntro
           theme={theme}
           musicPlaying={musicPlaying}
-          onToggleTheme={toggleTheme}
           onToggleAudio={toggleAudio}
           onComplete={handleIntroComplete}
         />
@@ -250,7 +249,6 @@ export function App() {
       {showExhibition360 && (
         <Exhibition360Modal
           theme={theme}
-          onToggleTheme={toggleTheme}
           onClose={() => setShowExhibition360(false)}
         />
       )}
@@ -294,29 +292,10 @@ export function App() {
             className="top-bar__action-btn mono"
             onClick={() => {
               kveeAudio.playUiTick();
-              setShowExhibition360(true);
-            }}
-          >
-            <span className="top-bar__label-full">{KVEE_SITE.exhibition360.buttonLabel} 360°</span>
-            <span className="top-bar__label-short">360°</span>
-          </button>
-          <button
-            type="button"
-            className="top-bar__action-btn mono"
-            onClick={() => {
-              kveeAudio.playUiTick();
               setShowIntro(true);
             }}
           >
             3D
-          </button>
-          <button
-            type="button"
-            className="top-bar__action-btn mono"
-            onClick={toggleTheme}
-            aria-label="Toggle Dark and Light theme"
-          >
-            {theme === 'dark' ? 'LIGHT' : 'DARK'}
           </button>
         </div>
       </header>
@@ -334,7 +313,10 @@ export function App() {
           </div>
         </section>
 
-        <HeroSlideBanner onSelectArtwork={handleSelectArtwork} />
+        <HeroSlideBanner
+          onSelectArtwork={handleSelectArtwork}
+          onOpenExhibition3D={openExhibition3D}
+        />
 
         <div className="stack-container">
           {KVEE_SECTIONS.map((section, index) => (
@@ -346,6 +328,7 @@ export function App() {
               stickyTop={cardStickyTops[index]}
               onHeaderClick={scrollToSection}
               onSelectArtwork={handleSelectArtwork}
+              onOpenExhibition3D={openExhibition3D}
               invertArtworks={section.id === 'grafica' ? invertGrafica : false}
               onToggleInvertArtworks={
                 section.id === 'grafica' ? toggleInvertGrafica : undefined

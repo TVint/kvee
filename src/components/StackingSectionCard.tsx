@@ -8,6 +8,7 @@ interface StackingSectionCardProps {
   stickyTop?: number;
   onHeaderClick: (sectionId: string) => void;
   onSelectArtwork: (section: KveeSection, artwork: ArtworkItem) => void;
+  onOpenExhibition3D?: () => void;
   invertArtworks?: boolean;
   onToggleInvertArtworks?: () => void;
   sentinelRef: (el: HTMLDivElement | null) => void;
@@ -21,6 +22,7 @@ export function StackingSectionCard({
   stickyTop,
   onHeaderClick,
   onSelectArtwork,
+  onOpenExhibition3D,
   invertArtworks = false,
   onToggleInvertArtworks,
   sentinelRef,
@@ -86,7 +88,7 @@ export function StackingSectionCard({
                     </span>
                     <button
                       type="button"
-                      className={`grafica-invert-btn mono${
+                      className={`grafica-invert-btn cta-aqua mono${
                         invertArtworks ? ' grafica-invert-btn--active' : ''
                       }`}
                       onClick={onToggleInvertArtworks}
@@ -279,7 +281,16 @@ export function StackingSectionCard({
                           ))}
                         </div>
                         <div className="manifesto-exhibition__note mono">
-                          {section.manifesto.exhibition.note}
+                          <span>{section.manifesto.exhibition.note}</span>
+                          {onOpenExhibition3D && (
+                            <button
+                              type="button"
+                              className="manifesto-cta cta-aqua mono"
+                              onClick={onOpenExhibition3D}
+                            >
+                              ESPOSIZIONE 3D ↗
+                            </button>
+                          )}
                         </div>
                       </div>
 
