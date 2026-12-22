@@ -95,7 +95,11 @@ export interface ExhibitionArtwork {
   description: string;
   wall: MuseumWallId;
   wallLabel: string;
-  /** Real file path in public/assets/esposizione/ */
+  /** Lightweight WebP thumbnail for instant 3D room boot (~50 KB) */
+  thumbImage: string;
+  /** Crisp 2K WebP texture for WebGL State 2 close-up focus (~250 KB) */
+  hdImage: string;
+  /** Original lossless PNG file in public/assets/esposizione/ for State 3 100% inspection */
   image: string;
   /** Exact source pixel dimensions for zero-distortion 3D framing */
   naturalWidth: number;
@@ -170,6 +174,8 @@ export const KVEE_SITE = {
           'Un blocco di pietra fluviale levigata e incisa sospeso in equilibrio perfetto tramite dodici punti di trazione metallica all’interno di un telaio grezzo.',
         wall: 'north',
         wallLabel: 'PARETE NORD',
+        thumbImage: assetPath('assets/esposizione/thumbs/1.webp'),
+        hdImage: assetPath('assets/esposizione/hd/1.webp'),
         image: assetPath('assets/esposizione/1.png'),
         naturalWidth: 3000,
         naturalHeight: 4000,
@@ -186,10 +192,12 @@ export const KVEE_SITE = {
           'Geometria orbitale sospesa nel vuoto della cornice: il nucleo centrale raccoglie le tensioni asimmetriche dei tiranti come un astrolabio contemporaneo.',
         wall: 'north',
         wallLabel: 'PARETE NORD',
+        thumbImage: assetPath('assets/esposizione/thumbs/2.webp'),
+        hdImage: assetPath('assets/esposizione/hd/2.webp'),
         image: assetPath('assets/esposizione/2.png'),
         naturalWidth: 4000,
         naturalHeight: 3000,
-        displayHeightMeters: 1.75,
+        displayHeightMeters: 1.72,
       },
       {
         id: 'ex-03',
@@ -202,10 +210,12 @@ export const KVEE_SITE = {
           'Una figura arcaica e simmetrica galleggia al centro dello spazio verticale, ancorata da tiranti calibrati con meccaniche di accordatura alla base.',
         wall: 'north',
         wallLabel: 'PARETE NORD',
+        thumbImage: assetPath('assets/esposizione/thumbs/3.webp'),
+        hdImage: assetPath('assets/esposizione/hd/3.webp'),
         image: assetPath('assets/esposizione/3.png'),
         naturalWidth: 3000,
         naturalHeight: 4000,
-        displayHeightMeters: 2.2,
+        displayHeightMeters: 2.15,
       },
       {
         id: 'ex-04',
@@ -218,6 +228,8 @@ export const KVEE_SITE = {
           'Un nucleo sferico trattiene cinque linee di forza convergenti verso un innesto meccanico inferiore, fondendo precisione industriale e segno arcaico.',
         wall: 'east',
         wallLabel: 'PARETE EST',
+        thumbImage: assetPath('assets/esposizione/thumbs/4.webp'),
+        hdImage: assetPath('assets/esposizione/hd/4.webp'),
         image: assetPath('assets/esposizione/4.png'),
         naturalWidth: 3000,
         naturalHeight: 4000,
@@ -234,10 +246,12 @@ export const KVEE_SITE = {
           'Quattro gruppi di chiavette d’accordatura tendono i cavi attorno a una pietra scolpita e a due aste incise, trasformando la cornice in strumento silenzioso.',
         wall: 'east',
         wallLabel: 'PARETE EST',
+        thumbImage: assetPath('assets/esposizione/thumbs/5.webp'),
+        hdImage: assetPath('assets/esposizione/hd/5.webp'),
         image: assetPath('assets/esposizione/5.png'),
         naturalWidth: 1890,
         naturalHeight: 1890,
-        displayHeightMeters: 1.95,
+        displayHeightMeters: 1.98,
       },
       {
         id: 'ex-06',
@@ -250,10 +264,12 @@ export const KVEE_SITE = {
           'Il telaio sagomato rompe la simmetria ortogonale per accompagnare la massa organica della pietra verde incisa, trattenuta da fasci paralleli d’acciaio.',
         wall: 'south',
         wallLabel: 'PARETE SUD',
+        thumbImage: assetPath('assets/esposizione/thumbs/6.webp'),
+        hdImage: assetPath('assets/esposizione/hd/6.webp'),
         image: assetPath('assets/esposizione/6.png'),
         naturalWidth: 3000,
         naturalHeight: 4000,
-        displayHeightMeters: 2.2,
+        displayHeightMeters: 2.18,
       },
       {
         id: 'ex-07',
@@ -266,6 +282,8 @@ export const KVEE_SITE = {
           'Quattro assi cardinali di trazione isolano la pietra centrale nel vuoto, mentre inserti grafici in bianco e nero scandiscono il perimetro interno della cornice.',
         wall: 'south',
         wallLabel: 'PARETE SUD',
+        thumbImage: assetPath('assets/esposizione/thumbs/7.webp'),
+        hdImage: assetPath('assets/esposizione/hd/7.webp'),
         image: assetPath('assets/esposizione/7.png'),
         naturalWidth: 3000,
         naturalHeight: 4000,
@@ -280,8 +298,10 @@ export const KVEE_SITE = {
         dimensions: '72 × 86 × 12 cm',
         description:
           'Un frammento curvo e inciso con motivi solari resta sospeso in tensione pentagonale, dialogando con le fasce calligrafiche applicate lungo il telaio.',
-        wall: 'west',
-        wallLabel: 'PARETE OVEST',
+        wall: 'south',
+        wallLabel: 'PARETE SUD',
+        thumbImage: assetPath('assets/esposizione/thumbs/8.webp'),
+        hdImage: assetPath('assets/esposizione/hd/8.webp'),
         image: assetPath('assets/esposizione/8.png'),
         naturalWidth: 3000,
         naturalHeight: 4000,
@@ -298,10 +318,12 @@ export const KVEE_SITE = {
           'Una testa scolpita in pietra scura sospesa su una croce essenziale di quattro tiranti: massima economia di mezzi e forte presenza scultorea nello spazio.',
         wall: 'west',
         wallLabel: 'PARETE OVEST',
+        thumbImage: assetPath('assets/esposizione/thumbs/9.webp'),
+        hdImage: assetPath('assets/esposizione/hd/9.webp'),
         image: assetPath('assets/esposizione/9.png'),
         naturalWidth: 3000,
         naturalHeight: 4000,
-        displayHeightMeters: 2.15,
+        displayHeightMeters: 2.35,
       },
     ] as ExhibitionArtwork[],
   },

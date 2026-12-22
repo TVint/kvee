@@ -28,18 +28,22 @@ interface MountedArtwork {
   artwork: ExhibitionArtwork;
   group: THREE.Group;
   hitMesh: THREE.Mesh;
+  frontMesh: THREE.Mesh;
   frontMaterial: THREE.MeshStandardMaterial;
+  depthMaterial: THREE.MeshStandardMaterial;
   worldCenter: THREE.Vector3;
   normal: THREE.Vector3;
   width: number;
   height: number;
   spotLight: THREE.SpotLight;
   baseSpotIntensity: number;
+  hdState: 'idle' | 'loading' | 'loaded';
+  currentTex: THREE.Texture | null;
 }
 
-const ROOM_W = 14.0;
-const ROOM_D = 12.0;
-const ROOM_H = 4.6;
+const ROOM_W = 9.6;
+const ROOM_D = 7.4;
+const ROOM_H = 4.1;
 const EYE_Y = 1.82;
 const HANG_Y = 2.02;
 const WALL_STANDOFF = 0.095;
@@ -61,7 +65,7 @@ function computeArtworkPlacements(artworks: ExhibitionArtwork[]): Map<string, Wa
     const count = items.length;
     if (count === 0) return;
 
-    const span = wall === 'north' || wall === 'south' ? ROOM_W - 3.6 : ROOM_D - 3.6;
+    const span = wall === 'north' || wall === 'south' ? ROOM_W - 3.3 : ROOM_D - 3.4;
     const step = count > 1 ? span / (count - 1) : 0;
 
     items.forEach((art, idx) => {
@@ -459,14 +463,14 @@ export function Exhibition360Modal({
     const skylightMat = new THREE.MeshBasicMaterial({ color: '#fbf9f4' });
     disposables.push(skylightMat);
     const skylightFrame = new THREE.Mesh(
-      addGeo(new THREE.BoxGeometry(6.8, 0.12, 5.2)),
+      addGeo(new THREE.BoxGeometry(5.2, 0.12, 3.8)),
       baseboardMat
     );
     skylightFrame.position.set(0, ROOM_H - 0.04, 0);
     scene.add(skylightFrame);
 
     const skylightPanel = new THREE.Mesh(
-      addGeo(new THREE.PlaneGeometry(6.4, 4.8)),
+      addGeo(new THREE.PlaneGeometry(4.8, 3.4)),
       skylightMat
     );
     skylightPanel.rotation.x = Math.PI * 0.5;
@@ -497,6 +501,16 @@ export function Exhibition360Modal({
     westWall.receiveShadow = true;
     scene.add(westWall);
 
+    // Architectural pilasters framing the solo centerpiece wall (West) so there are zero empty voids
+    const pilasterGeo = addGeo(new THREE.BoxGeometry(0.18, ROOM_H, 1.35));
+    [-ROOM_D * 0.5 + 0.68, ROOM_D * 0.5 - 0.68].forEach((pz) => {
+      const pilaster = new THREE.Mesh(pilasterGeo, wallMat);
+      pilaster.position.set(-ROOM_W * 0.5 + 0.09, ROOM_H * 0.5, pz);
+      pilaster.receiveShadow = true;
+      pilaster.castShadow = true;
+      scene.add(pilaster);
+    });
+
     // Architectural Baseboard (Zoccolino) along all 4 walls
     const bbH = 0.13;
     const bbD = 0.025;
@@ -520,8 +534,8 @@ export function Exhibition360Modal({
     scene.add(bbWest);
 
     // Suspended Gallery Lighting Track Rails
-    const trackY = ROOM_H - 0.24;
-    const trackInset = 1.65;
+    const trackY = ROOM_H - 0.22;
+    const trackInset = 1.35;
     const trackNSGeo = addGeo(new THREE.BoxGeometry(ROOM_W - trackInset * 2, 0.04, 0.05));
     const trackEWGeo = addGeo(new THREE.BoxGeometry(0.05, 0.04, ROOM_D - trackInset * 2));
 
@@ -544,23 +558,23 @@ export function Exhibition360Modal({
     // Minimalist Central Museum Bench (adds architectural scale without blocking sightlines)
     const benchGroup = new THREE.Group();
     const benchTop = new THREE.Mesh(
-      addGeo(new THREE.BoxGeometry(2.3, 0.09, 0.64)),
+      addGeo(new THREE.BoxGeometry(1.75, 0.08, 0.54)),
       benchWoodMat
     );
-    benchTop.position.y = 0.43;
+    benchTop.position.y = 0.42;
     benchTop.castShadow = true;
     benchTop.receiveShadow = true;
     benchGroup.add(benchTop);
 
-    const legGeo = addGeo(new THREE.BoxGeometry(0.08, 0.39, 0.56));
+    const legGeo = addGeo(new THREE.BoxGeometry(0.07, 0.38, 0.48));
     const legL = new THREE.Mesh(legGeo, trackMat);
-    legL.position.set(-0.92, 0.195, 0);
+    legL.position.set(-0.68, 0.19, 0);
     legL.castShadow = true;
     legL.receiveShadow = true;
     benchGroup.add(legL);
 
     const legR = new THREE.Mesh(legGeo, trackMat);
-    legR.position.set(0.92, 0.195, 0);
+    legR.position.set(0.68, 0.19, 0);
     legR.castShadow = true;
     legR.receiveShadow = true;
     benchGroup.add(legR);
@@ -629,6 +643,70 @@ export function Exhibition360Modal({
     disposables.push(hitMat);
 
     let loadedCounter = 0;
+    const bgTimers: number[] = [];
+
+    const applyTextureToMounted = (m: MountedArtwork, tex: THREE.Texture) => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAnisotropy;
+      tex.generateMipmaps = true;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+
+      const prevTex = m.currentTex;
+      m.currentTex = tex;
+      disposables.push(tex);
+
+      m.frontMaterial.map = tex;
+      m.frontMaterial.needsUpdate = true;
+      m.depthMaterial.map = tex;
+      m.depthMaterial.needsUpdate = true;
+
+      const prevDepth = m.frontMesh.customDepthMaterial;
+      const customDepth = new THREE.MeshDepthMaterial({
+        depthPacking: THREE.RGBADepthPacking,
+        map: tex,
+        alphaTest: 0.16,
+      });
+      disposables.push(customDepth);
+      m.frontMesh.customDepthMaterial = customDepth;
+
+      if (prevDepth && prevDepth instanceof THREE.Material) {
+        prevDepth.dispose();
+      }
+      if (prevTex && prevTex !== tex) {
+        prevTex.dispose();
+      }
+    };
+
+    const upgradeArtworkToHd = (m: MountedArtwork) => {
+      if (disposed || m.hdState !== 'idle') return;
+      m.hdState = 'loading';
+      textureLoader.load(
+        m.artwork.hdImage,
+        (hdTex) => {
+          if (disposed) {
+            hdTex.dispose();
+            return;
+          }
+          m.hdState = 'loaded';
+          applyTextureToMounted(m, hdTex);
+        },
+        undefined,
+        () => {
+          m.hdState = 'idle';
+        }
+      );
+    };
+
+    const startBackgroundHdUpgrades = () => {
+      mountedArtworks.forEach((m, idx) => {
+        const timerId = window.setTimeout(() => {
+          upgradeArtworkToHd(m);
+        }, 220 + idx * 180);
+        bgTimers.push(timerId);
+      });
+    };
 
     artworks.forEach((art) => {
       const placement = placements.get(art.id);
@@ -724,57 +802,53 @@ export function Exhibition360Modal({
       scene.add(artSpot);
       scene.add(artSpot.target);
 
-      mountedArtworks.push({
+      const mounted: MountedArtwork = {
         artwork: art,
         group,
         hitMesh,
+        frontMesh,
         frontMaterial,
+        depthMaterial,
         worldCenter,
         normal: placement.normal.clone(),
         width: artW,
         height: artH,
         spotLight: artSpot,
         baseSpotIntensity,
-      });
+        hdState: 'idle',
+        currentTex: null,
+      };
+      mountedArtworks.push(mounted);
 
-      // Load lossless texture with full anisotropy & sRGB color space
+      // Phase 1: Load ultra-lightweight WebP thumbnail (~50 KB) for instant room boot
       textureLoader.load(
-        art.image,
+        art.thumbImage,
         (tex) => {
           if (disposed) {
             tex.dispose();
             return;
           }
-          tex.colorSpace = THREE.SRGBColorSpace;
-          tex.anisotropy = maxAnisotropy;
-          tex.generateMipmaps = true;
-          tex.minFilter = THREE.LinearMipmapLinearFilter;
-          tex.magFilter = THREE.LinearFilter;
-          tex.needsUpdate = true;
-          disposables.push(tex);
-
-          frontMaterial.map = tex;
-          frontMaterial.needsUpdate = true;
-          depthMaterial.map = tex;
-          depthMaterial.needsUpdate = true;
-
-          // Custom alpha-tested depth material so SpotLights cast the exact sculptural silhouette shadow
-          const customDepth = new THREE.MeshDepthMaterial({
-            depthPacking: THREE.RGBADepthPacking,
-            map: tex,
-            alphaTest: 0.16,
-          });
-          disposables.push(customDepth);
-          frontMesh.customDepthMaterial = customDepth;
+          // Only apply thumbnail if HD hasn't already finished loading
+          if (mounted.hdState !== 'loaded') {
+            applyTextureToMounted(mounted, tex);
+          } else {
+            tex.dispose();
+          }
 
           loadedCounter += 1;
           setLoadedCount(loadedCounter);
+          if (loadedCounter === artworks.length) {
+            startBackgroundHdUpgrades();
+          }
         },
         undefined,
         () => {
           if (!disposed) {
             loadedCounter += 1;
             setLoadedCount(loadedCounter);
+            if (loadedCounter === artworks.length) {
+              startBackgroundHdUpgrades();
+            }
           }
         }
       );
@@ -814,6 +888,9 @@ export function Exhibition360Modal({
     const focusArtworkById = (artId: string) => {
       const match = mountedArtworks.find((m) => m.artwork.id === artId);
       if (!match) return;
+
+      // Immediately prioritize 2K HD texture for the focused artwork
+      upgradeArtworkToHd(match);
 
       killActiveTween();
       camState.isTransitioning = true;
@@ -1126,6 +1203,7 @@ export function Exhibition360Modal({
     return () => {
       disposed = true;
       cancelAnimationFrame(rafId);
+      bgTimers.forEach((id) => window.clearTimeout(id));
       killActiveTween();
       controllerRef.current = null;
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);

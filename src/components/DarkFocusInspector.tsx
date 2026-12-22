@@ -15,7 +15,29 @@ export function DarkFocusInspector({ artwork, onExit }: DarkFocusInspectorProps)
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
-  const [imgLoaded, setImgLoaded] = useState(false);
+  const [activeSrc, setActiveSrc] = useState(artwork.hdImage);
+  const [isFullRes, setIsFullRes] = useState(false);
+
+  // Instant 2K HD preview -> seamless background swap to 100% lossless original PNG
+  useEffect(() => {
+    let cancelled = false;
+    setActiveSrc(artwork.hdImage);
+    setIsFullRes(false);
+
+    const hiRes = new Image();
+    hiRes.decoding = 'async';
+    hiRes.src = artwork.image;
+    hiRes.onload = () => {
+      if (!cancelled) {
+        setActiveSrc(artwork.image);
+        setIsFullRes(true);
+      }
+    };
+
+    return () => {
+      cancelled = true;
+    };
+  }, [artwork.hdImage, artwork.image]);
 
   const scaleRef = useRef(1);
   const offsetRef = useRef({ x: 0, y: 0 });
@@ -235,20 +257,13 @@ export function DarkFocusInspector({ artwork, onExit }: DarkFocusInspectorProps)
           data-role="backdrop"
         />
 
-        {!imgLoaded && (
-          <div className="dark-focus-loading mono">
-            CARICAMENTO RISOLUZIONE ORIGINALE ({artwork.naturalWidth} × {artwork.naturalHeight})...
-          </div>
-        )}
-
         <img
-          src={artwork.image}
+          src={activeSrc}
           alt={artwork.title}
           data-role="artwork-img"
           draggable={false}
           decoding="async"
-          onLoad={() => setImgLoaded(true)}
-          className={`dark-focus-img${imgLoaded ? ' dark-focus-img--ready' : ''}`}
+          className="dark-focus-img dark-focus-img--ready"
           style={{
             transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${scale})`,
           }}
@@ -256,6 +271,11 @@ export function DarkFocusInspector({ artwork, onExit }: DarkFocusInspectorProps)
       </div>
 
       {/* Minimal, non-invasive floating corner controls */}
+      <div className="dark-focus-quality mono" aria-live="polite">
+        {isFullRes
+          ? `100% ORIGINALE · ${artwork.naturalWidth} × ${artwork.naturalHeight}`
+          : 'ANTEPRIMA HD · CARICAMENTO 100% ORIGINALE...'}
+      </div>
       <button
         type="button"
         className="dark-focus-close mono"

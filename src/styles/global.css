@@ -1734,6 +1734,23 @@ img {
   opacity: 1;
 }
 
+.dark-focus-quality {
+  position: fixed;
+  top: 18px;
+  left: 18px;
+  z-index: 98;
+  padding: 9px 14px;
+  border: 1px solid rgba(45, 212, 191, 0.45);
+  background-color: rgba(8, 8, 8, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--accent);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
 .dark-focus-close {
   position: fixed;
   top: 18px;
