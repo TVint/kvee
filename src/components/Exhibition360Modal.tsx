@@ -501,16 +501,6 @@ export function Exhibition360Modal({
     westWall.receiveShadow = true;
     scene.add(westWall);
 
-    // Architectural pilasters framing the solo centerpiece wall (West) so there are zero empty voids
-    const pilasterGeo = addGeo(new THREE.BoxGeometry(0.18, ROOM_H, 1.35));
-    [-ROOM_D * 0.5 + 0.68, ROOM_D * 0.5 - 0.68].forEach((pz) => {
-      const pilaster = new THREE.Mesh(pilasterGeo, wallMat);
-      pilaster.position.set(-ROOM_W * 0.5 + 0.09, ROOM_H * 0.5, pz);
-      pilaster.receiveShadow = true;
-      pilaster.castShadow = true;
-      scene.add(pilaster);
-    });
-
     // Architectural Baseboard (Zoccolino) along all 4 walls
     const bbH = 0.13;
     const bbD = 0.025;
