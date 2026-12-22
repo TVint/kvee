@@ -832,10 +832,6 @@ img {
   filter: invert(1);
 }
 
-.artwork-card:hover .artwork-card__img {
-  transform: scale(1.03);
-}
-
 .artwork-card__meta {
   padding: 14px 16px;
   display: flex;
@@ -902,11 +898,6 @@ img {
   width: 100%;
   height: auto;
   display: block;
-  transition: transform 240ms ease;
-}
-
-.masonry-card:hover .masonry-card__img {
-  transform: scale(1.03);
 }
 
 .masonry-card__meta {

@@ -42,10 +42,10 @@ interface MountedArtwork {
 }
 
 const ROOM_W = 9.6;
-const ROOM_D = 7.4;
-const ROOM_H = 4.1;
+const ROOM_D = 7.8;
+const ROOM_H = 4.35;
 const EYE_Y = 1.82;
-const HANG_Y = 2.02;
+const HANG_Y = 2.12;
 const WALL_STANDOFF = 0.095;
 const EXPLORE_FOV = 54;
 const FOCUS_FOV = 44;
