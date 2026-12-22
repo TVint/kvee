@@ -341,7 +341,7 @@ export const KVEE_SITE = {
         image: assetPath('assets/esposizione/10.png'),
         naturalWidth: 3000,
         naturalHeight: 4000,
-        displayHeightMeters: 2.18,
+        displayHeightMeters: 2.9,
       },
     ] as ExhibitionArtwork[],
   },

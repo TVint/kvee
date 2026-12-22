@@ -27,6 +27,7 @@ interface WallPlacement {
 interface MountedArtwork {
   artwork: ExhibitionArtwork;
   group: THREE.Group;
+  artPivot: THREE.Group;
   hitMesh: THREE.Mesh;
   frontMesh: THREE.Mesh;
   frontMaterial: THREE.MeshStandardMaterial;
@@ -39,6 +40,11 @@ interface MountedArtwork {
   baseSpotIntensity: number;
   hdState: 'idle' | 'loading' | 'loaded';
   currentTex: THREE.Texture | null;
+  hoverTargetX: number;
+  hoverTargetY: number;
+  hoverCurX: number;
+  hoverCurY: number;
+  hoverPop: number;
 }
 
 const ROOM_W = 9.6;
@@ -711,6 +717,10 @@ export function Exhibition360Modal({
       group.rotation.y = placement.rotationY;
       scene.add(group);
 
+      // Dedicated pivot for subtle hover micro-motion (keeps wall plaque & hit bounds stable)
+      const artPivot = new THREE.Group();
+      group.add(artPivot);
+
       const planeGeo = addGeo(new THREE.PlaneGeometry(artW, artH));
 
       // Front artwork plane material
@@ -728,7 +738,7 @@ export function Exhibition360Modal({
       frontMesh.position.z = WALL_STANDOFF;
       frontMesh.castShadow = true;
       frontMesh.receiveShadow = false;
-      group.add(frontMesh);
+      artPivot.add(frontMesh);
 
       // 4 micro-stepped depth slices behind front plane so open sculptural frames have real 3D thickness
       const depthMaterial = new THREE.MeshStandardMaterial({
@@ -745,7 +755,7 @@ export function Exhibition360Modal({
       sliceOffsets.forEach((zOff) => {
         const slice = new THREE.Mesh(planeGeo, depthMaterial);
         slice.position.z = zOff;
-        group.add(slice);
+        artPivot.add(slice);
       });
 
       // Subtle dark steel wall standoff pins (top-left & top-right)
@@ -753,7 +763,7 @@ export function Exhibition360Modal({
         const pin = new THREE.Mesh(pinGeo, trackMat);
         pin.rotation.x = Math.PI * 0.5;
         pin.position.set(px, artH * 0.34, WALL_STANDOFF * 0.5);
-        group.add(pin);
+        artPivot.add(pin);
       });
 
       // Physical wall museum plaque positioned discretely to the lower-right of the artwork
@@ -795,6 +805,7 @@ export function Exhibition360Modal({
       const mounted: MountedArtwork = {
         artwork: art,
         group,
+        artPivot,
         hitMesh,
         frontMesh,
         frontMaterial,
@@ -807,6 +818,11 @@ export function Exhibition360Modal({
         baseSpotIntensity,
         hdState: 'idle',
         currentTex: null,
+        hoverTargetX: 0,
+        hoverTargetY: 0,
+        hoverCurX: 0,
+        hoverCurY: 0,
+        hoverPop: 0,
       };
       mountedArtworks.push(mounted);
 
@@ -1024,7 +1040,10 @@ export function Exhibition360Modal({
     let maxDrift = 0;
     let hoveredId: string | null = null;
 
-    const raycastArtwork = (clientX: number, clientY: number): MountedArtwork | null => {
+    const raycastArtwork = (
+      clientX: number,
+      clientY: number
+    ): { mounted: MountedArtwork; uvX: number; uvY: number } | null => {
       const rect = renderer.domElement.getBoundingClientRect();
       pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
@@ -1032,7 +1051,14 @@ export function Exhibition360Modal({
       const hits = raycaster.intersectObjects(hitMeshes, false);
       if (hits.length === 0) return null;
       const artId = hits[0].object.userData.artworkId as string | undefined;
-      return mountedArtworks.find((m) => m.artwork.id === artId) ?? null;
+      const mounted = mountedArtworks.find((m) => m.artwork.id === artId);
+      if (!mounted) return null;
+      const uv = hits[0].uv;
+      return {
+        mounted,
+        uvX: uv ? (uv.x - 0.5) * 2 : 0,
+        uvY: uv ? (uv.y - 0.5) * 2 : 0,
+      };
     };
 
     const onPointerDown = (e: PointerEvent) => {
@@ -1068,13 +1094,25 @@ export function Exhibition360Modal({
         return;
       }
 
-      // Desktop hover raycasting for subtle visual feedback
+      // Desktop hover raycasting for subtle visual feedback & gentle artwork micro-motion
       if (e.pointerType === 'mouse' && !camState.isTransitioning) {
-        const hit = raycastArtwork(e.clientX, e.clientY);
-        const nextId = hit ? hit.artwork.id : null;
+        const hitInfo = raycastArtwork(e.clientX, e.clientY);
+        const nextId = hitInfo ? hitInfo.mounted.artwork.id : null;
+
+        // Update hover micro-motion targets for every mounted artwork
+        for (const m of mountedArtworks) {
+          if (hitInfo && m.artwork.id === nextId) {
+            m.hoverTargetX = hitInfo.uvX;
+            m.hoverTargetY = hitInfo.uvY;
+          } else {
+            m.hoverTargetX = 0;
+            m.hoverTargetY = 0;
+          }
+        }
+
         if (nextId !== hoveredId) {
           hoveredId = nextId;
-          setHoveredArtwork(hit ? hit.artwork : null);
+          setHoveredArtwork(hitInfo ? hitInfo.mounted.artwork : null);
           renderer.domElement.style.cursor = nextId
             ? galleryStateRef.current === 'focus' && focusedArtworkRef.current?.id === nextId
               ? 'zoom-in'
@@ -1094,7 +1132,8 @@ export function Exhibition360Modal({
       const finalDrift = Math.hypot(e.clientX - downX, e.clientY - downY);
       if (Math.max(maxDrift, finalDrift) >= 6) return;
 
-      const hit = raycastArtwork(e.clientX, e.clientY);
+      const hitInfo = raycastArtwork(e.clientX, e.clientY);
+      const hit = hitInfo ? hitInfo.mounted : null;
 
       if (galleryStateRef.current === 'explore') {
         if (hit) {
@@ -1176,12 +1215,26 @@ export function Exhibition360Modal({
         );
       }
 
-      // Subtle gallery spotlight boost on hovered or focused artwork
+      // Subtle gallery spotlight boost & gentle sculptural hover sway on mouse-over
       const activeFocusId = focusedArtworkRef.current?.id ?? null;
+      const swayLerp = 1 - Math.exp(-dt * 6.5);
       for (const m of mountedArtworks) {
-        const isHighlighted = m.artwork.id === hoveredId || m.artwork.id === activeFocusId;
+        const isHovered = m.artwork.id === hoveredId;
+        const isHighlighted = isHovered || m.artwork.id === activeFocusId;
         const targetIntensity = isHighlighted ? m.baseSpotIntensity * 1.48 : m.baseSpotIntensity;
         m.spotLight.intensity += (targetIntensity - m.spotLight.intensity) * Math.min(1, dt * 7);
+
+        m.hoverCurX += (m.hoverTargetX - m.hoverCurX) * swayLerp;
+        m.hoverCurY += (m.hoverTargetY - m.hoverCurY) * swayLerp;
+        const targetPop = isHovered ? 1 : 0;
+        m.hoverPop += (targetPop - m.hoverPop) * swayLerp;
+
+        // Subtle organic suspended-sculpture micro-tilt & forward float
+        m.artPivot.rotation.y = m.hoverCurX * 0.055;
+        m.artPivot.rotation.x = -m.hoverCurY * 0.04;
+        m.artPivot.position.x = m.hoverCurX * 0.018;
+        m.artPivot.position.y = m.hoverCurY * 0.014;
+        m.artPivot.position.z = m.hoverPop * 0.022;
       }
 
       camera.lookAt(lookTarget);
