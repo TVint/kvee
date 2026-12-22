@@ -10,7 +10,7 @@ import { GrainOverlay } from './components/GrainOverlay';
 import { BackgroundParticles } from './components/BackgroundParticles';
 import { KveeCursor } from './components/KveeCursor';
 import { KveeLogo } from './components/KveeLogo';
-import { SculptureIntro } from './components/SculptureIntro';
+import { KveePreloader } from './components/KveePreloader';
 import { Exhibition360Modal } from './components/Exhibition360Modal';
 import { HeroSlideBanner } from './components/HeroSlideBanner';
 import { StackingSectionCard } from './components/StackingSectionCard';
@@ -20,7 +20,7 @@ import { kveeAudio } from './audio/kveeAudio';
 export function App() {
   // Permanently locked to Dark theme
   const theme: ThemeMode = 'dark';
-  const [showIntro, setShowIntro] = useState<boolean>(true);
+  const [showPreloader, setShowPreloader] = useState<boolean>(true);
   const [showExhibition360, setShowExhibition360] = useState<boolean>(false);
   const [musicPlaying, setMusicPlaying] = useState<boolean>(false);
   const [invertGrafica, setInvertGrafica] = useState<boolean>(false);
@@ -92,8 +92,8 @@ export function App() {
     setInvertGrafica((prev) => !prev);
   }, []);
 
-  const handleIntroComplete = useCallback(() => {
-    setShowIntro(false);
+  const handlePreloaderDone = useCallback(() => {
+    setShowPreloader(false);
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     setActiveSectionId(KVEE_SECTIONS[0].id);
   }, []);
@@ -237,14 +237,7 @@ export function App() {
       <BackgroundParticles theme={theme} />
       <KveeCursor />
 
-      {showIntro && (
-        <SculptureIntro
-          theme={theme}
-          musicPlaying={musicPlaying}
-          onToggleAudio={toggleAudio}
-          onComplete={handleIntroComplete}
-        />
-      )}
+      {showPreloader && <KveePreloader onDone={handlePreloaderDone} />}
 
       {showExhibition360 && (
         <Exhibition360Modal
@@ -286,16 +279,6 @@ export function App() {
             aria-label={musicPlaying ? 'Disattiva musica jazz' : 'Attiva musica jazz'}
           >
             {musicPlaying ? '♪ ON' : '♪ OFF'}
-          </button>
-          <button
-            type="button"
-            className="top-bar__action-btn mono"
-            onClick={() => {
-              kveeAudio.playUiTick();
-              setShowIntro(true);
-            }}
-          >
-            3D
           </button>
         </div>
       </header>
