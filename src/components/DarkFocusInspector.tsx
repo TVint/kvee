@@ -15,7 +15,6 @@ export function DarkFocusInspector({ artwork, onExit }: DarkFocusInspectorProps)
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
-  const [hoverTilt, setHoverTilt] = useState({ rx: 0, ry: 0, tx: 0, ty: 0 });
   const [activeSrc, setActiveSrc] = useState(artwork.hdImage);
   const [isFullRes, setIsFullRes] = useState(false);
 
@@ -185,28 +184,9 @@ export function DarkFocusInspector({ artwork, onExit }: DarkFocusInspectorProps)
             dragStart.current.oy + dy
           );
         }
-        return;
-      }
-
-      // Subtle sculptural micro-parallax on mouse move when in contemplative 1x Dark Focus Mode
-      if (e.pointerType === 'mouse' && scaleRef.current <= 1.02) {
-        const stage = stageRef.current;
-        if (stage) {
-          const rect = stage.getBoundingClientRect();
-          const nx = ((e.clientX - rect.left) / Math.max(rect.width, 1) - 0.5) * 2;
-          const ny = ((e.clientY - rect.top) / Math.max(rect.height, 1) - 0.5) * 2;
-          setHoverTilt({
-            ry: nx * 3.4,
-            rx: -ny * 2.6,
-            tx: nx * 9,
-            ty: ny * 7,
-          });
-        }
-      } else if (hoverTilt.rx !== 0 || hoverTilt.ry !== 0) {
-        setHoverTilt({ rx: 0, ry: 0, tx: 0, ty: 0 });
       }
     },
-    [applyTransform, hoverTilt.rx, hoverTilt.ry]
+    [applyTransform]
   );
 
   const handlePointerUp = useCallback(
@@ -270,7 +250,6 @@ export function DarkFocusInspector({ artwork, onExit }: DarkFocusInspectorProps)
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        onPointerLeave={() => setHoverTilt({ rx: 0, ry: 0, tx: 0, ty: 0 })}
       >
         <div
           className="dark-focus-halo"
@@ -286,14 +265,7 @@ export function DarkFocusInspector({ artwork, onExit }: DarkFocusInspectorProps)
           decoding="async"
           className="dark-focus-img dark-focus-img--ready"
           style={{
-            transform:
-              scale <= 1.02
-                ? `perspective(1200px) translate3d(${hoverTilt.tx}px, ${hoverTilt.ty}px, 0) rotateX(${hoverTilt.rx}deg) rotateY(${hoverTilt.ry}deg)`
-                : `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${scale})`,
-            transition:
-              isDragging || scale > 1.02
-                ? 'opacity 260ms ease'
-                : 'opacity 260ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1)',
+            transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${scale})`,
           }}
         />
       </div>
