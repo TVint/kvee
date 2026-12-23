@@ -725,7 +725,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2026',
         medium: 'Installazione scultorea',
         dimensions: 'Dimensioni ambientali',
-        image: assetPath('assets/installazione/6.jpg'),
+        image: assetPath('assets/installazione/6.jpg?v=2'),
       },
     ],
   },
