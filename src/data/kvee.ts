@@ -678,7 +678,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2025',
         medium: 'Ferro, legno e componenti assemblati',
         dimensions: 'Dimensioni ambientali',
-        image: assetPath('assets/installazione/1.jpg'),
+        image: assetPath('assets/installazione/1.jpg?v=20261223'),
       },
       {
         id: 'installazione-02',
@@ -687,7 +687,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2024',
         medium: 'Scultura e intervento site-specific',
         dimensions: 'Dimensioni ambientali',
-        image: assetPath('assets/installazione/2.jpg'),
+        image: assetPath('assets/installazione/2.jpg?v=20261223'),
       },
       {
         id: 'installazione-03',
@@ -696,7 +696,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2023',
         medium: 'Struttura metallica e luce',
         dimensions: '180 × 120 × 90 cm',
-        image: assetPath('assets/installazione/3.jpg'),
+        image: assetPath('assets/installazione/3.jpg?v=20261223'),
         landscape: true,
       },
       {
@@ -706,7 +706,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2022',
         medium: 'Assemblaggio scultoreo',
         dimensions: 'Dimensioni variabili',
-        image: assetPath('assets/installazione/4.jpg'),
+        image: assetPath('assets/installazione/4.jpg?v=20261223'),
         landscape: true,
       },
       {
@@ -716,7 +716,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2021',
         medium: 'Installazione site-specific',
         dimensions: 'Dimensioni ambientali',
-        image: assetPath('assets/installazione/5.jpg'),
+        image: assetPath('assets/installazione/5.jpg?v=20261223'),
       },
       {
         id: 'installazione-06',
@@ -725,7 +725,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2026',
         medium: 'Installazione scultorea',
         dimensions: 'Dimensioni ambientali',
-        image: assetPath('assets/installazione/6.jpg?v=2'),
+        image: assetPath('assets/installazione/6.jpg?v=20261223'),
       },
     ],
   },
