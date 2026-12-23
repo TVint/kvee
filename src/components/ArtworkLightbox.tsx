@@ -87,9 +87,7 @@ export function ArtworkLightbox({
         {onToggleInvert && (
           <button
             type="button"
-            className={`lightbox-nav-btn mono${
-              inverted ? ' lightbox-nav-btn--active' : ''
-            }`}
+            className="lightbox-nav-btn cta-aqua mono"
             onClick={onToggleInvert}
             aria-pressed={inverted}
           >
