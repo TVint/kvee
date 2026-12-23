@@ -687,7 +687,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2024',
         medium: 'Scultura e intervento site-specific',
         dimensions: 'Dimensioni ambientali',
-        image: assetPath('assets/installazione/2.png'),
+        image: assetPath('assets/installazione/2.jpg'),
       },
       {
         id: 'installazione-03',
@@ -697,6 +697,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         medium: 'Struttura metallica e luce',
         dimensions: '180 × 120 × 90 cm',
         image: assetPath('assets/installazione/3.jpg'),
+        landscape: true,
       },
       {
         id: 'installazione-04',
@@ -705,7 +706,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2022',
         medium: 'Assemblaggio scultoreo',
         dimensions: 'Dimensioni variabili',
-        image: assetPath('assets/installazione/4.JPG'),
+        image: assetPath('assets/installazione/4.jpg'),
         landscape: true,
       },
       {
@@ -715,7 +716,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2021',
         medium: 'Installazione site-specific',
         dimensions: 'Dimensioni ambientali',
-        image: assetPath('assets/installazione/5.JPG'),
+        image: assetPath('assets/installazione/5.jpg'),
       },
       {
         id: 'installazione-06',
