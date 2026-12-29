@@ -35,7 +35,7 @@ export function KveePreloader({ onDone }: KveePreloaderProps) {
     >
       <div className="kvee-preloader__inner">
         <div className="kvee-preloader__logo">
-          <KveeLogo height={54} />
+          <KveeLogo height={81} />
         </div>
         <div className="kvee-preloader__track" aria-hidden="true">
           <div className="kvee-preloader__bar" />
