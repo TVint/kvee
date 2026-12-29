@@ -1262,6 +1262,10 @@ img {
   justify-content: center;
 }
 
+.kvee-preloader__logo svg {
+  max-width: calc(100vw - 48px);
+}
+
 .kvee-preloader__track {
   width: min(200px, 60vw);
   height: 2px;
