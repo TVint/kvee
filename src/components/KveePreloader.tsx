@@ -34,11 +34,13 @@ export function KveePreloader({ onDone }: KveePreloaderProps) {
       aria-label="Caricamento archivio KVEE"
     >
       <div className="kvee-preloader__inner">
-        <div className="kvee-preloader__logo">
-          <KveeLogo height={162} />
-        </div>
-        <div className="kvee-preloader__track" aria-hidden="true">
-          <div className="kvee-preloader__bar" />
+        <div className="kvee-preloader__logo-loader">
+          <div className="kvee-preloader__logo-base" aria-hidden="true">
+            <KveeLogo height={162} />
+          </div>
+          <div className="kvee-preloader__logo-fill">
+            <KveeLogo height={162} />
+          </div>
         </div>
         <span className="kvee-preloader__caption mono">ENRICO GIOVANNI VIANELLO</span>
       </div>
