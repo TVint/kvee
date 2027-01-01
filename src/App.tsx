@@ -8,7 +8,6 @@ import {
   type ThemeMode,
 } from './data/kvee';
 import { GrainOverlay } from './components/GrainOverlay';
-import { BackgroundParticles } from './components/BackgroundParticles';
 import { KveeCursor } from './components/KveeCursor';
 import { KveeLogo } from './components/KveeLogo';
 import { SectionIcon } from './components/SectionIcon';
@@ -220,7 +219,6 @@ export function App() {
   return (
     <>
       <GrainOverlay theme={theme} />
-      <BackgroundParticles theme={theme} />
       <KveeCursor />
 
       {showPreloader && <KveePreloader onDone={handlePreloaderDone} />}
