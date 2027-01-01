@@ -1564,6 +1564,35 @@ export function Exhibition360Modal({
       if (galleryStateRef.current === 'inspect') return;
 
       const finalDrift = Math.hypot(e.clientX - downX, e.clientY - downY);
+      if (
+        galleryStateRef.current === 'focus' &&
+        e.pointerType !== 'mouse' &&
+        !camState.isTransitioning &&
+        artworks.length > 1
+      ) {
+        const dx = e.clientX - downX;
+        const dy = e.clientY - downY;
+        if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+          const currentIdx = focusedArtworkRef.current
+            ? artworks.findIndex((a) => a.id === focusedArtworkRef.current!.id)
+            : -1;
+          const dir = dx < 0 ? 1 : -1;
+          const nextIdx =
+            currentIdx === -1
+              ? dir > 0
+                ? 0
+                : artworks.length - 1
+              : (currentIdx + dir + artworks.length) % artworks.length;
+          const nextArt = artworks[nextIdx];
+          if (nextArt) {
+            kveeAudio.playUiTick();
+            setFocusedArtwork(nextArt);
+            focusArtworkById(nextArt.id);
+          }
+          return;
+        }
+      }
+
       if (Math.max(maxDrift, finalDrift) >= 6) return;
 
       const hit = raycastArtwork(e.clientX, e.clientY);

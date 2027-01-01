@@ -350,36 +350,28 @@ export function StackingSectionCard({
               </div>
             )}
             {section.exhibitionPortal && onOpenExhibition3D && (
-              <div className="section-exhibition-portal">
-                <div className="section-exhibition-portal__meta">
-                  <div className="section-exhibition-portal__top mono">
-                    <span>{section.exhibitionPortal.eyebrow}</span>
-                    <span className="section-exhibition-portal__badge">
-                      {section.exhibitionPortal.badge}
-                    </span>
-                  </div>
-                  <h3 className="section-exhibition-portal__title">
-                    {section.exhibitionPortal.title}
-                  </h3>
-                  <p className="section-exhibition-portal__desc">
-                    {section.exhibitionPortal.subtitle}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  className="section-exhibition-portal__cta cta-aqua mono"
-                  onClick={() => onOpenExhibition3D(section.exhibitionPortal!.roomId)}
-                  aria-label={section.exhibitionPortal.title}
-                >
-                  <span className="section-exhibition-portal__cta-main">
-                    ESPOSIZIONE 3D
+              <button
+                type="button"
+                className="section-exhibition-portal cta-aqua"
+                onClick={() => onOpenExhibition3D(section.exhibitionPortal!.roomId)}
+                aria-label={section.exhibitionPortal.title}
+              >
+                <span className="section-exhibition-portal__top mono">
+                  <span>{section.exhibitionPortal.eyebrow}</span>
+                  <span className="section-exhibition-portal__badge">
+                    {section.exhibitionPortal.badge}
                   </span>
-                  <span className="section-exhibition-portal__cta-sub">
-                    {section.exhibitionPortal.ctaLabel}
-                  </span>
-                </button>
-              </div>
+                </span>
+                <span className="section-exhibition-portal__title">
+                  {section.exhibitionPortal.title}
+                </span>
+                <span className="section-exhibition-portal__desc">
+                  {section.exhibitionPortal.subtitle}
+                </span>
+                <span className="section-exhibition-portal__cta-sub mono">
+                  {section.exhibitionPortal.ctaLabel}
+                </span>
+              </button>
             )}
           </div>
         </div>

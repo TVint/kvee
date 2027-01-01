@@ -1146,39 +1146,33 @@ img {
 
 /* End-of-Section 3D Exhibition Portal (GRAFICA, PITTURA, INSTALLAZIONE) */
 .section-exhibition-portal {
+  width: 100%;
   margin-top: 24px;
-  border: 1px solid var(--fg);
-  display: grid;
-  grid-template-columns: 1.35fr 1fr;
-  align-items: stretch;
-  background-color: var(--bg);
-  color: var(--fg);
-}
-
-.section-exhibition-portal__meta {
-  padding: 22px 24px;
+  padding: 28px 24px;
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
+  text-align: center;
   gap: 10px;
-  border-right: 1px solid var(--fg);
+  cursor: pointer;
 }
 
 .section-exhibition-portal__top {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   flex-wrap: wrap;
   gap: 10px;
   font-size: 10.5px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  opacity: 0.86;
+  opacity: 0.9;
 }
 
 .section-exhibition-portal__badge {
   padding: 3px 9px;
-  border: 1px solid var(--fg);
+  border: 1px solid currentColor;
   font-size: 10px;
   letter-spacing: 0.14em;
 }
@@ -1195,47 +1189,21 @@ img {
   margin: 0;
   font-size: 13px;
   line-height: 1.55;
-  opacity: 0.82;
+  opacity: 0.88;
   max-width: 64ch;
 }
 
-.section-exhibition-portal__cta {
-  border: 0 !important;
-  padding: 24px 28px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 8px;
-  text-transform: uppercase;
-}
-
-.section-exhibition-portal__cta-main {
-  font-size: clamp(15px, 1.6vw, 20px);
-  font-weight: 700;
-  letter-spacing: 0.2em;
-}
-
 .section-exhibition-portal__cta-sub {
-  font-size: 10.5px;
-  letter-spacing: 0.16em;
-  opacity: 0.92;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
 
 @media (max-width: 900px) {
   .section-exhibition-portal {
-    grid-template-columns: 1fr;
-  }
-
-  .section-exhibition-portal__meta {
-    border-right: 0;
-    border-bottom: 1px solid var(--fg);
-    padding: 18px 16px;
-  }
-
-  .section-exhibition-portal__cta {
-    padding: 20px 16px;
+    padding: 22px 16px;
   }
 }
 
@@ -1546,6 +1514,7 @@ img {
   display: flex;
   align-items: center;
   justify-content: center;
+  touch-action: pan-y;
 }
 
 .lightbox-stage--zoomed {

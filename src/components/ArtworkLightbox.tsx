@@ -38,6 +38,13 @@ export function ArtworkLightbox({
     moved: boolean;
   } | null>(null);
 
+  const swipeRef = useRef<{
+    startX: number;
+    startY: number;
+    startTime: number;
+  } | null>(null);
+  const suppressClickRef = useRef(false);
+
   // Reset zoom & pan when switching artwork
   useEffect(() => {
     setZoomed(false);
@@ -107,6 +114,43 @@ export function ArtworkLightbox({
     }, 0);
   };
 
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (zoomed || artworks.length <= 1 || e.touches.length !== 1) {
+      swipeRef.current = null;
+      return;
+    }
+    const touch = e.touches[0];
+    swipeRef.current = {
+      startX: touch.clientX,
+      startY: touch.clientY,
+      startTime: Date.now(),
+    };
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const start = swipeRef.current;
+    swipeRef.current = null;
+    if (!start || zoomed || artworks.length <= 1 || e.changedTouches.length !== 1) return;
+
+    const touch = e.changedTouches[0];
+    const dx = touch.clientX - start.startX;
+    const dy = touch.clientY - start.startY;
+    const elapsed = Date.now() - start.startTime;
+
+    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.25 && elapsed < 700) {
+      suppressClickRef.current = true;
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 250);
+      kveeAudio.playUiTick();
+      if (dx < 0) {
+        onNavigate((activeIndex + 1) % artworks.length);
+      } else {
+        onNavigate((activeIndex - 1 + artworks.length) % artworks.length);
+      }
+    }
+  };
+
   const hasExtraAction = Boolean(onToggleInvert || enableZoom);
 
   return (
@@ -135,8 +179,10 @@ export function ArtworkLightbox({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
         onClick={(e) => {
-          if (dragRef.current?.moved) return;
+          if (dragRef.current?.moved || suppressClickRef.current) return;
           if (e.target === e.currentTarget) {
             onClose();
           }
@@ -147,7 +193,7 @@ export function ArtworkLightbox({
           alt={current.title}
           draggable={false}
           onClick={(e) => {
-            if (!enableZoom || dragRef.current?.moved) return;
+            if (!enableZoom || dragRef.current?.moved || suppressClickRef.current) return;
             e.stopPropagation();
             toggleZoom();
           }}
