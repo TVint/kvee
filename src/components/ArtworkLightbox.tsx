@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ArtworkItem } from '../data/kvee';
+import { kveeAudio } from '../audio/kveeAudio';
 
 interface ArtworkLightboxProps {
   sectionTitle: string;
@@ -7,9 +8,12 @@ interface ArtworkLightboxProps {
   activeIndex: number;
   inverted?: boolean;
   onToggleInvert?: () => void;
+  enableZoom?: boolean;
   onClose: () => void;
   onNavigate: (nextIndex: number) => void;
 }
+
+const ZOOM_SCALE = 2.4;
 
 export function ArtworkLightbox({
   sectionTitle,
@@ -17,10 +21,38 @@ export function ArtworkLightbox({
   activeIndex,
   inverted = false,
   onToggleInvert,
+  enableZoom = false,
   onClose,
   onNavigate,
 }: ArtworkLightboxProps) {
   const current = artworks[activeIndex];
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [zoomed, setZoomed] = useState(false);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const dragRef = useRef<{
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+    moved: boolean;
+  } | null>(null);
+
+  // Reset zoom & pan when switching artwork
+  useEffect(() => {
+    setZoomed(false);
+    setPan({ x: 0, y: 0 });
+    setIsDragging(false);
+    dragRef.current = null;
+  }, [activeIndex, current?.id]);
+
+  const toggleZoom = useCallback(() => {
+    kveeAudio.playUiTick();
+    setZoomed((prev) => {
+      if (prev) setPan({ x: 0, y: 0 });
+      return !prev;
+    });
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -37,6 +69,45 @@ export function ArtworkLightbox({
   }, [activeIndex, artworks.length, onClose, onNavigate]);
 
   if (!current) return null;
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!enableZoom || !zoomed || e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: pan.x,
+      origY: pan.y,
+      moved: false,
+    };
+    setIsDragging(true);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current || !zoomed) return;
+    const dx = e.clientX - dragRef.current.startX;
+    const dy = e.clientY - dragRef.current.startY;
+    if (Math.hypot(dx, dy) > 4) {
+      dragRef.current.moved = true;
+    }
+    const stage = stageRef.current;
+    const maxX = stage ? stage.clientWidth * 0.55 : 420;
+    const maxY = stage ? stage.clientHeight * 0.55 : 320;
+    setPan({
+      x: Math.max(-maxX, Math.min(maxX, dragRef.current.origX + dx)),
+      y: Math.max(-maxY, Math.min(maxY, dragRef.current.origY + dy)),
+    });
+  };
+
+  const handlePointerUp = () => {
+    setIsDragging(false);
+    // Keep dragRef briefly so onClick knows if user dragged
+    window.setTimeout(() => {
+      dragRef.current = null;
+    }, 0);
+  };
+
+  const hasExtraAction = Boolean(onToggleInvert || enableZoom);
 
   return (
     <div
@@ -56,8 +127,16 @@ export function ArtworkLightbox({
       </header>
 
       <div
-        className="lightbox-stage"
+        ref={stageRef}
+        className={`lightbox-stage${zoomed ? ' lightbox-stage--zoomed' : ''}${
+          isDragging ? ' lightbox-stage--dragging' : ''
+        }`}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
         onClick={(e) => {
+          if (dragRef.current?.moved) return;
           if (e.target === e.currentTarget) {
             onClose();
           }
@@ -66,15 +145,27 @@ export function ArtworkLightbox({
         <img
           src={current.image}
           alt={current.title}
+          draggable={false}
+          onClick={(e) => {
+            if (!enableZoom || dragRef.current?.moved) return;
+            e.stopPropagation();
+            toggleZoom();
+          }}
           className={`lightbox-stage__img${
             inverted ? ' lightbox-stage__img--inverted' : ''
-          }`}
+          }${enableZoom ? ' lightbox-stage__img--zoomable' : ''}`}
+          style={{
+            transform: zoomed
+              ? `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${ZOOM_SCALE})`
+              : 'translate3d(0, 0, 0) scale(1)',
+            transition: isDragging ? 'filter 200ms ease' : 'transform 220ms ease, filter 200ms ease',
+          }}
         />
       </div>
 
       <footer
         className={`lightbox-footer${
-          onToggleInvert ? ' lightbox-footer--with-invert' : ''
+          hasExtraAction ? ' lightbox-footer--with-invert' : ''
         }`}
       >
         <div className="lightbox-footer__meta mono">
@@ -92,6 +183,16 @@ export function ArtworkLightbox({
             aria-pressed={inverted}
           >
             {inverted ? '◑ N/B → B/N' : '◐ B/N → N/B'}
+          </button>
+        )}
+        {enableZoom && (
+          <button
+            type="button"
+            className="lightbox-nav-btn cta-aqua mono"
+            onClick={toggleZoom}
+            aria-pressed={zoomed}
+          >
+            {zoomed ? '⊖ ZOOM 1:1' : '⊕ ZOOM +'}
           </button>
         )}
         <button

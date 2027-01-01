@@ -5,21 +5,22 @@ interface BackgroundParticlesProps {
   theme: ThemeMode;
 }
 
-interface AmbientMote {
+interface StarNode {
   x: number;
   y: number;
+  prevX: number;
+  prevY: number;
   vx: number;
   vy: number;
+  depth: number; // 0.25 (far) -> 1.0 (near)
   size: number;
-  alpha: number;
+  baseAlpha: number;
   phase: number;
-  swayAmp: number;
-  swaySpeed: number;
+  twinkleSpeed: number;
 }
 
 /**
- * Subtle, non-invasive ambient background particles.
- * Strict 2-tone (#F4F4F0 / #0A0A0A), 0px crisp square geometry, slow organic drift.
+ * Spatial constellation field with depth parallax and scroll-reactive acceleration.
  */
 export function BackgroundParticles({ theme }: BackgroundParticlesProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -55,51 +56,142 @@ export function BackgroundParticles({ theme }: BackgroundParticlesProps) {
     };
     resize();
 
-    // Responsive ambient particle density — richer atmospheric field
-    const count = width < 640 ? 60 : 120;
-    const motes: AmbientMote[] = Array.from({ length: count }, () => {
-      const r = Math.random();
-      const size = r > 0.86 ? 3.5 : r > 0.52 ? 2.5 : 1.5;
+    // Balanced spatial star density for crisp constellations without clutter
+    const count = width < 640 ? 48 : 96;
+    const stars: StarNode[] = Array.from({ length: count }, () => {
+      const depth = 0.28 + Math.random() * 0.72;
+      const x = Math.random() * width;
+      const y = Math.random() * height;
+      const angle = Math.random() * Math.PI * 2;
+      const baseSpeed = (0.08 + Math.random() * 0.18) * depth;
+
       return {
-        x: Math.random() * width,
-        y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.22,
-        vy: -(0.14 + Math.random() * 0.34),
-        size,
-        alpha: 0.22 + Math.random() * 0.3,
+        x,
+        y,
+        prevX: x,
+        prevY: y,
+        vx: Math.cos(angle) * baseSpeed,
+        vy: Math.sin(angle) * baseSpeed - 0.06 * depth,
+        depth,
+        size: depth > 0.82 ? 2.6 : depth > 0.52 ? 1.8 : 1.2,
+        baseAlpha: 0.18 + depth * 0.34,
         phase: Math.random() * Math.PI * 2,
-        swayAmp: 0.18 + Math.random() * 0.42,
-        swaySpeed: 0.008 + Math.random() * 0.014,
+        twinkleSpeed: 0.015 + Math.random() * 0.025,
       };
     });
 
-    window.addEventListener('resize', resize);
+    // Track scroll velocity for spatial acceleration & parallax drift
+    let lastScrollY = window.scrollY;
+    let scrollVelocity = 0;
 
-    let tickCount = 0;
+    const onScroll = () => {
+      const currentY = window.scrollY;
+      const delta = currentY - lastScrollY;
+      lastScrollY = currentY;
+      // Inject momentum clamped to keep motion smooth and controlled
+      scrollVelocity = Math.max(-55, Math.min(55, scrollVelocity + delta * 0.28));
+    };
+
+    window.addEventListener('resize', resize);
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    const maxLinkDist = width < 640 ? 96 : 132;
+    const maxLinkDistSq = maxLinkDist * maxLinkDist;
+    let tick = 0;
+
     const render = () => {
       rafId = requestAnimationFrame(render);
-      tickCount += 1;
+      tick += 1;
+
+      // Smooth exponential decay of scroll boost
+      scrollVelocity *= 0.91;
+      if (Math.abs(scrollVelocity) < 0.02) scrollVelocity = 0;
+
+      const speedBoost = 1 + Math.min(4.2, Math.abs(scrollVelocity) * 0.12);
 
       ctx.clearRect(0, 0, width, height);
       const isDark = themeRef.current === 'dark';
       const rgb = isDark ? '244, 244, 240' : '10, 10, 10';
 
-      for (const m of motes) {
-        m.x += m.vx + Math.sin(tickCount * m.swaySpeed + m.phase) * m.swayAmp * 0.35;
-        m.y += m.vy;
+      // 1. Update star positions with depth parallax + scroll acceleration
+      for (const s of stars) {
+        s.prevX = s.x;
+        s.prevY = s.y;
 
-        // Seamless wrap around viewport edges
-        if (m.y < -8) {
-          m.y = height + 8;
-          m.x = Math.random() * width;
-        } else if (m.y > height + 8) {
-          m.y = -8;
+        s.x += s.vx * speedBoost;
+        s.y += s.vy * speedBoost - scrollVelocity * s.depth * 0.34;
+
+        let wrapped = false;
+        if (s.y < -12) {
+          s.y = height + 12;
+          s.x = Math.random() * width;
+          wrapped = true;
+        } else if (s.y > height + 12) {
+          s.y = -12;
+          s.x = Math.random() * width;
+          wrapped = true;
         }
-        if (m.x < -8) m.x = width + 8;
-        if (m.x > width + 8) m.x = -8;
+        if (s.x < -12) {
+          s.x = width + 12;
+          wrapped = true;
+        } else if (s.x > width + 12) {
+          s.x = -12;
+          wrapped = true;
+        }
 
-        ctx.fillStyle = `rgba(${rgb}, ${m.alpha.toFixed(3)})`;
-        ctx.fillRect(Math.round(m.x), Math.round(m.y), m.size, m.size);
+        if (wrapped) {
+          s.prevX = s.x;
+          s.prevY = s.y;
+        }
+      }
+
+      // 2. Draw spatial constellation links between nearby stars
+      ctx.lineWidth = 0.7;
+      for (let i = 0; i < stars.length; i++) {
+        const a = stars[i];
+        for (let j = i + 1; j < stars.length; j++) {
+          const b = stars[j];
+          const dx = a.x - b.x;
+          const dy = a.y - b.y;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < maxLinkDistSq) {
+            const dist = Math.sqrt(distSq);
+            const closeness = 1 - dist / maxLinkDist;
+            const avgDepth = (a.depth + b.depth) * 0.5;
+            const linkAlpha = closeness * 0.2 * avgDepth;
+            if (linkAlpha > 0.015) {
+              ctx.strokeStyle = `rgba(${rgb}, ${linkAlpha.toFixed(3)})`;
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.stroke();
+            }
+          }
+        }
+      }
+
+      // 3. Draw stars & subtle warp trails during fast scrolling
+      const isScrollingFast = Math.abs(scrollVelocity) > 1.2;
+      for (const s of stars) {
+        const twinkle = 0.78 + 0.22 * Math.sin(tick * s.twinkleSpeed + s.phase);
+        const alpha = Math.min(0.85, s.baseAlpha * twinkle);
+
+        if (isScrollingFast) {
+          ctx.strokeStyle = `rgba(${rgb}, ${(alpha * 0.45).toFixed(3)})`;
+          ctx.lineWidth = Math.max(0.8, s.size * 0.65);
+          ctx.beginPath();
+          ctx.moveTo(s.prevX, s.prevY);
+          ctx.lineTo(s.x, s.y);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+        ctx.fillRect(
+          Math.round(s.x - s.size * 0.5),
+          Math.round(s.y - s.size * 0.5),
+          s.size,
+          s.size
+        );
       }
     };
 
@@ -108,6 +200,7 @@ export function BackgroundParticles({ theme }: BackgroundParticlesProps) {
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      window.removeEventListener('scroll', onScroll);
     };
   }, []);
 

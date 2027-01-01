@@ -1,15 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { KVEE_SECTIONS, type ArtworkItem, type KveeSection } from '../data/kvee';
-import { kveeAudio } from '../audio/kveeAudio';
 
 interface BannerSlide {
   section: KveeSection;
   artwork: ArtworkItem;
-}
-
-interface HeroSlideBannerProps {
-  onSelectArtwork: (section: KveeSection, artwork: ArtworkItem) => void;
-  onOpenExhibition3D: () => void;
 }
 
 function shuffleSlides(items: BannerSlide[]): BannerSlide[] {
@@ -24,10 +18,7 @@ function shuffleSlides(items: BannerSlide[]): BannerSlide[] {
 const SECTION_CYCLE_ORDER = ['grafica', 'pittura', 'installazione'] as const;
 const MIN_HI_RES_WIDTH = 1200;
 
-export function HeroSlideBanner({
-  onSelectArtwork,
-  onOpenExhibition3D,
-}: HeroSlideBannerProps) {
+export function HeroSlideBanner() {
   const initialSlides = useMemo<BannerSlide[]>(() => {
     const pools: Record<string, BannerSlide[]> = {
       grafica: [],
@@ -89,17 +80,6 @@ export function HeroSlideBanner({
   if (slides.length === 0) return null;
 
   const safeIdx = currentIdx % slides.length;
-  const active = slides[safeIdx];
-
-  const goPrev = () => {
-    kveeAudio.playUiTick();
-    setCurrentIdx((prev) => (prev - 1 + slides.length) % slides.length);
-  };
-
-  const goNext = () => {
-    kveeAudio.playUiTick();
-    setCurrentIdx((prev) => (prev + 1) % slides.length);
-  };
 
   return (
     <section
@@ -112,14 +92,10 @@ export function HeroSlideBanner({
         {slides.map((slide, idx) => {
           const isCurrent = idx === safeIdx;
           return (
-            <button
+            <div
               key={`${idx}-${slide.section.id}-${slide.artwork.id}`}
-              type="button"
               className={`hero-banner__slide${isCurrent ? ' hero-banner__slide--active' : ''}`}
-              onClick={() => onSelectArtwork(slide.section, slide.artwork)}
               aria-hidden={!isCurrent}
-              tabIndex={isCurrent ? 0 : -1}
-              aria-label={`Apri ${slide.artwork.title} (${slide.section.title})`}
             >
               <img
                 src={slide.artwork.image}
@@ -143,57 +119,9 @@ export function HeroSlideBanner({
                   }
                 }}
               />
-            </button>
+            </div>
           );
         })}
-
-        <div className="hero-banner__cta-wrap">
-          <button
-            type="button"
-            className="hero-banner__cta cta-aqua mono"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenExhibition3D();
-            }}
-            aria-label="Apri la Galleria Museale 3D"
-          >
-            <span className="hero-banner__cta-title">ESPOSIZIONE 3D</span>
-            <span className="hero-banner__cta-sub">ENTRA NELLA GALLERIA ↗</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="hero-banner__bar mono">
-        <div className="hero-banner__info">
-          <span className="hero-banner__counter">
-            {String(safeIdx + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
-          </span>
-          <span className="hero-banner__sep">/</span>
-          <span className="hero-banner__section">{active.section.title}</span>
-          <span className="hero-banner__sep hero-banner__hide-mobile">/</span>
-          <span className="hero-banner__title hero-banner__hide-mobile">
-            {active.artwork.title} ({active.artwork.year})
-          </span>
-        </div>
-
-        <div className="hero-banner__controls">
-          <button
-            type="button"
-            className="hero-banner__btn mono"
-            onClick={goPrev}
-            aria-label="Slide precedente"
-          >
-            PREV
-          </button>
-          <button
-            type="button"
-            className="hero-banner__btn mono"
-            onClick={goNext}
-            aria-label="Slide successiva"
-          >
-            NEXT
-          </button>
-        </div>
       </div>
     </section>
   );

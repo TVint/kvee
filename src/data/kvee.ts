@@ -85,6 +85,13 @@ export interface IntroMaterialOption {
 
 export type MuseumWallId = 'north' | 'east' | 'south' | 'west';
 
+export type ExhibitionRoomId = 'grafica' | 'pittura' | 'installazione';
+
+export type ExhibitionFramingMode =
+  | 'sculptural-cutout'
+  | 'graphic-passepartout'
+  | 'painting-floater';
+
 export interface ExhibitionArtwork {
   id: string;
   index: string;
@@ -95,17 +102,28 @@ export interface ExhibitionArtwork {
   description: string;
   wall: MuseumWallId;
   wallLabel: string;
-  /** Lightweight WebP thumbnail for instant 3D room boot (~50 KB) */
+  /** Lightweight WebP thumbnail for instant 3D room boot (~50–100 KB) */
   thumbImage: string;
-  /** Crisp 2K WebP texture for WebGL State 2 close-up focus (~250 KB) */
+  /** Crisp 2K WebP/JPG texture for WebGL State 2 close-up focus */
   hdImage: string;
-  /** Original lossless PNG file in public/assets/esposizione/ for State 3 100% inspection */
+  /** Original high-resolution file for State 3 100% DOM inspection */
   image: string;
   /** Exact source pixel dimensions for zero-distortion 3D framing */
   naturalWidth: number;
   naturalHeight: number;
   /** Physical hanging height in meters inside the 3D gallery */
   displayHeightMeters: number;
+  /** Physical 3D mounting mode tailored to each medium */
+  framingMode?: ExhibitionFramingMode;
+}
+
+export interface SectionExhibitionPortal {
+  roomId: ExhibitionRoomId;
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  badge: string;
+  ctaLabel: string;
 }
 
 export type SectionKind = 'manifesto' | 'gallery' | 'masonry' | 'bio' | 'shop';
@@ -121,6 +139,7 @@ export interface KveeSection {
   artworks?: ArtworkItem[];
   bio?: BioData;
   shop?: ShopPortalData;
+  exhibitionPortal?: SectionExhibitionPortal;
 }
 
 const BASE_URL = import.meta.env.BASE_URL;
@@ -132,7 +151,7 @@ export const KVEE_SITE = {
   artist: 'ENRICO GIOVANNI VIANELLO',
   tagline: 'ARCHIVIO OPERE — MANIFESTO / GRAFICA / PITTURA / INSTALLAZIONE',
   logoAsset: assetPath('assets/logo.svg'),
-  backgroundTexture: assetPath('assets/bg.jpg'),
+  backgroundTexture: assetPath('assets/bg.jpg?v=20261229d'),
   sculptureModelPath: assetPath('models/kvee-logo.glb'),
   introMaterials: [
     {
@@ -360,8 +379,123 @@ export const KVEE_SITE = {
 
 export const KVEE_SECTIONS: KveeSection[] = [
   {
-    id: 'grafica',
+    id: 'bio',
     index: '01',
+    title: 'BIO & MANIFESTO',
+    subtitle: 'ENRICO GIOVANNI VIANELLO / POETICA',
+    yearRange: 'ARCHIVIO',
+    kind: 'bio',
+    bio: {
+      artistName: 'Enrico Giovanni Vianello',
+      moniker: 'KVEE',
+      portrait: assetPath('assets/enricovianello.jpg'),
+      portraitCaption:
+        'ENRICO GIOVANNI VIANELLO — ARTISTA, PROGETTISTA, MAGO E INVENTORE',
+      lead: 'La ricerca di KVEE (Enrico Giovanni Vianello) attraversa grafica, pittura e installazione scultorea, indagando il rapporto tra segno rigoroso, materia grezza e occupazione dello spazio.',
+      paragraphs: [
+        'Ogni ciclo di lavoro nasce come un dispositivo strutturale: dalla sintesi bidimensionale della grafica fino alla tensione fisica delle installazioni, il linguaggio mantiene un equilibrio costante tra geometria essenziale e gesto organico.',
+        'Questo archivio raccoglie una selezione cronologica di opere e progetti espositivi. I testi biografici definitivi, le schede critiche e il catalogo completo delle mostre possono essere aggiornati direttamente in src/data/kvee.ts.',
+      ],
+      milestones: [
+        {
+          year: '2026',
+          title: 'Archivio Digitale KVEE — Edizione Monografica',
+          location: 'Venezia / Online',
+        },
+        {
+          year: '2023',
+          title: 'Ciclo Installazioni e Sculture — Selezione Opere',
+          location: 'Italia',
+        },
+        {
+          year: '2019',
+          title: 'Ricerca Pittorica e Grafica — Serie Strutture',
+          location: 'Italia',
+        },
+        {
+          year: '2007',
+          title: 'Premio Acquisto — Struttura Scultorea',
+          location: 'Archivio Storico',
+        },
+      ],
+      contacts: [
+        {
+          label: 'WEB',
+          value: 'WWW.KVEE.IT',
+          href: 'https://www.kvee.it',
+        },
+        {
+          label: 'MAIL',
+          value: 'INFO@KVEE.IT',
+          href: 'mailto:info@kvee.it',
+        },
+        {
+          label: 'CELL',
+          value: '340 31 34 113',
+          href: 'tel:+393403134113',
+        },
+        {
+          label: 'STUDIO',
+          value: 'VENEZIA / JESOLO, ITALIA',
+        },
+      ],
+    },
+    manifesto: {
+      eyebrow: 'MANIFESTO POETICO — BROCHURE MONOGRAFICA',
+      headline: 'AMORE UNIVERSALE E TRASPARENTE',
+      pullQuote:
+        '«Lo spazio che è vuoto per contenere tutto, è la vera porta in cui avviene la trasmissione.»',
+      paragraphs: [
+        'Mi soffermavo a contemplare il mondo, nel suo andare e venire di file di genti, nel quotidiano della propria esistenza caotica e rumorosa, nell’intreccio di anime e animali che affollano i centri, tra persone che si spostano, si agitano, più o meno consapevoli, con molte perplessità e molte perversità. Ponendomi da filtro ad ascoltare le molte sfaccettature che il genere umano racchiude in se stesso, volevo mescolare le frequenze di suoni che calcano la mente di fuori, a volte striduli, metallici, con il lieve suono di molti animi che si scaldano della propria passione.',
+        'Sono immagini taglienti, istanti presi per rappresentare più caratteristiche espressive nello stesso momento: contrasti, sfumature, dove le forme cambiano a seconda della differente riflessione della luce. Il sottile limbo che divide i corpi è il vasto campo della mutazione, la volontà di essere altra cosa. Lo spazio che è vuoto per contenere tutto, è la vera porta in cui avviene la trasmissione. L’interscambio genera forme nuove, nuovi oggetti verosimili a questa realtà, ma molto più acuti, più accesi, più scintillanti e trasparenti.',
+      ],
+      pillars: [
+        {
+          index: 'M.01',
+          title: 'FILTRO E FREQUENZE',
+          text: 'Ascoltare le molte sfaccettature umane per mescolare i suoni striduli e metallici del quotidiano con il lieve calore degli animi accesi dalla passione.',
+        },
+        {
+          index: 'M.02',
+          title: 'LIMBO E MUTAZIONE',
+          text: 'Immagini taglienti che condensano contrasti e sfumature: il sottile limbo tra i corpi diventa il campo della mutazione e della volontà di essere altra cosa.',
+        },
+        {
+          index: 'M.03',
+          title: 'TRASMISSIONE TRASPARENTE',
+          text: 'Dallo spazio vuoto nasce l’interscambio che genera forme nuove, verosimili alla realtà ma più acute, accese, scintillanti e trasparenti.',
+        },
+      ],
+      exhibition: {
+        label: 'CONTESTO ESPOSITIVO — JESOLO / BIBLIOTECA CIVICA',
+        title: 'Amore universale e trasparente',
+        paragraphs: [
+          'Il Comune di Jesolo in collaborazione con la Biblioteca Civica dedicano una serata all’amore nella settimana di San Valentino: la storia tra Frida Kahlo e Diego Rivera, un amore artistico, totale, una bruciante passione.',
+          'Il gruppo di lettori «Volta la carta» dà voce a questi personaggi e alla loro storia, la musica e il canto danno un suono al loro amore. L’artista Enrico dà l’immagine del discorso con l’allestimento della sua mostra dal titolo «Amore universale e trasparente».',
+        ],
+        note: 'BROCHURE ESPOSITIVA — ALLESTIMENTO, LETTURE, MUSICA E DEGUSTAZIONE DI CIOCCOLATA ORIGINARIA DEL MESSICO',
+      },
+      catalogueLabel: 'INDICE OPERE IN BROCHURE',
+      catalogue: [
+        { index: '01', title: 'Amalgamazione', medium: 'Smalti su telone PVC' },
+        { index: '02', title: 'Satiro di idee', medium: 'Smalti su telone termico' },
+        { index: '03', title: 'L’aura', medium: 'Smalti su telone termico' },
+        { index: '04', title: 'Angelo rapito', medium: 'Tecnica mista su tavola' },
+        { index: '05', title: 'Costellazione di simboli', medium: 'Smalti su telone termico' },
+        { index: '06', title: 'Tutto in piazza', medium: 'Smalti su canvas' },
+        { index: '07', title: 'Il mio eroe', medium: 'Smalti su telone termico' },
+        { index: '08', title: 'Rivelazione', medium: 'Tecnica mista su tavola' },
+        { index: '09', title: 'Il bacio della finge', medium: 'Tecnica mista su tavola' },
+      ],
+      signature: {
+        name: 'ENRICO GIOVANNI VIANELLO',
+        role: 'ARTISTA, PROGETTISTA, MAGO E INVENTORE',
+      },
+    },
+  },
+  {
+    id: 'grafica',
+    index: '02',
     title: 'GRAFICA',
     subtitle: 'SEGNO, STAMPA E COMPOSIZIONE',
     yearRange: '2018 — 2026',
@@ -596,10 +730,19 @@ export const KVEE_SECTIONS: KveeSection[] = [
         image: assetPath('assets/grafica/24.jpg'),
       },
     ],
+    exhibitionPortal: {
+      roomId: 'grafica',
+      eyebrow: 'AMBIENTE 3D · GABINETTO DELLA GRAFICA',
+      title: 'ESPOSIZIONE 3D — GRAFICA',
+      subtitle:
+        'Sala museale in ardesia antracite con 9 grafiche random in rotazione, incorniciate con passepartout d’archivio e ispezione 100%.',
+      badge: '9 GRAFICHE RANDOM',
+      ctaLabel: 'ENTRA NELLA SALA GRAFICA 3D ↗',
+    },
   },
   {
     id: 'pittura',
-    index: '02',
+    index: '03',
     title: 'PITTURA',
     subtitle: 'SUPERFICI, MATERIA E STRATIFICAZIONI',
     yearRange: '2016 — 2026',
@@ -804,10 +947,19 @@ export const KVEE_SECTIONS: KveeSection[] = [
         image: assetPath('assets/pittura/21.jpg?v=20261229'),
       },
     ],
+    exhibitionPortal: {
+      roomId: 'pittura',
+      eyebrow: 'AMBIENTE 3D · PINACOTECA CONTEMPORANEA',
+      title: 'ESPOSIZIONE 3D — PITTURA',
+      subtitle:
+        'Pinacoteca con parquet in legno massello e luce zenitale: 9 opere pittoriche random in rotazione montate su telaio profondo a cassetta americana.',
+      badge: '9 PITTURE RANDOM',
+      ctaLabel: 'ENTRA NELLA PINACOTECA 3D ↗',
+    },
   },
   {
     id: 'installazione',
-    index: '03',
+    index: '04',
     title: 'INSTALLAZIONE',
     subtitle: 'SPAZIO, SCULTURA E STRUTTURE',
     yearRange: '2007 — 2026',
@@ -820,8 +972,7 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2026',
         medium: 'Ferro, legno e componenti assemblati',
         dimensions: 'Dimensioni ambientali',
-        image: assetPath('assets/installazione/1.jpg?v=20261229'),
-        landscape: true,
+        image: assetPath('assets/installazione/1.jpg?v=20261229b'),
       },
       {
         id: 'installazione-02',
@@ -830,235 +981,393 @@ export const KVEE_SECTIONS: KveeSection[] = [
         year: '2024',
         medium: 'Scultura e intervento site-specific',
         dimensions: 'Dimensioni ambientali',
-        image: assetPath('assets/installazione/2.jpg?v=20261223'),
+        image: assetPath('assets/installazione/2.jpg?v=20261229b'),
+        landscape: true,
       },
       {
         id: 'installazione-03',
         index: 'I.03',
         title: 'Installazione Spaziale III',
-        year: '2023',
+        year: '2024',
         medium: 'Struttura metallica e luce',
         dimensions: '180 × 120 × 90 cm',
-        image: assetPath('assets/installazione/3.jpg?v=20261223'),
+        image: assetPath('assets/installazione/3.jpg?v=20261229b'),
         landscape: true,
       },
       {
         id: 'installazione-04',
         index: 'I.04',
         title: 'Installazione Spaziale IV',
-        year: '2022',
+        year: '2024',
         medium: 'Assemblaggio scultoreo',
         dimensions: 'Dimensioni variabili',
-        image: assetPath('assets/installazione/4.jpg?v=20261223'),
+        image: assetPath('assets/installazione/4.jpg?v=20261229b'),
         landscape: true,
       },
       {
         id: 'installazione-05',
         index: 'I.05',
         title: 'Installazione Spaziale V',
-        year: '2021',
+        year: '2024',
         medium: 'Installazione site-specific',
         dimensions: 'Dimensioni ambientali',
-        image: assetPath('assets/installazione/5.jpg?v=20261223'),
+        image: assetPath('assets/installazione/5.jpg?v=20261229b'),
+        landscape: true,
       },
       {
         id: 'installazione-06',
         index: 'I.06',
         title: 'Installazione Spaziale VI',
-        year: '2026',
+        year: '2024',
         medium: 'Installazione scultorea',
         dimensions: 'Dimensioni ambientali',
-        image: assetPath('assets/installazione/6.jpg?v=20261223'),
+        image: assetPath('assets/installazione/6.jpg?v=20261229b'),
+        landscape: true,
+      },
+      {
+        id: 'installazione-07',
+        index: 'I.07',
+        title: 'Installazione Spaziale VII',
+        year: '2024',
+        medium: 'Installazione scultorea',
+        dimensions: 'Dimensioni ambientali',
+        image: assetPath('assets/installazione/7.jpg?v=20261229b'),
+        landscape: true,
+      },
+      {
+        id: 'installazione-08',
+        index: 'I.08',
+        title: 'Installazione Spaziale VIII',
+        year: '2024',
+        medium: 'Installazione scultorea',
+        dimensions: 'Dimensioni ambientali',
+        image: assetPath('assets/installazione/8.jpg?v=20261229b'),
+        landscape: true,
+      },
+      {
+        id: 'installazione-09',
+        index: 'I.09',
+        title: 'Installazione Spaziale IX',
+        year: '2024',
+        medium: 'Installazione scultorea',
+        dimensions: 'Dimensioni ambientali',
+        image: assetPath('assets/installazione/9.jpg?v=20261229b'),
+        landscape: true,
+      },
+      {
+        id: 'installazione-10',
+        index: 'I.10',
+        title: 'Installazione Spaziale X',
+        year: '2024',
+        medium: 'Installazione scultorea',
+        dimensions: 'Dimensioni ambientali',
+        image: assetPath('assets/installazione/10.jpg?v=20261229b'),
+        landscape: true,
+      },
+      {
+        id: 'installazione-11',
+        index: 'I.11',
+        title: 'Installazione Spaziale XI',
+        year: '2023',
+        medium: 'Installazione scultorea',
+        dimensions: 'Dimensioni ambientali',
+        image: assetPath('assets/installazione/11.jpg?v=20261229b'),
+        landscape: true,
+      },
+      {
+        id: 'installazione-12',
+        index: 'I.12',
+        title: 'Installazione Spaziale XII',
+        year: '2023',
+        medium: 'Installazione scultorea',
+        dimensions: 'Dimensioni ambientali',
+        image: assetPath('assets/installazione/12.jpg?v=20261229b'),
+        landscape: true,
+      },
+      {
+        id: 'installazione-13',
+        index: 'I.13',
+        title: 'Installazione Spaziale XIII',
+        year: '2023',
+        medium: 'Installazione scultorea',
+        dimensions: 'Dimensioni ambientali',
+        image: assetPath('assets/installazione/13.jpg?v=20261229b'),
+        landscape: true,
+      },
+      {
+        id: 'installazione-14',
+        index: 'I.14',
+        title: 'Installazione Spaziale XIV',
+        year: '2023',
+        medium: 'Installazione scultorea',
+        dimensions: 'Dimensioni ambientali',
+        image: assetPath('assets/installazione/14.jpg?v=20261229b'),
+        landscape: true,
+      },
+      {
+        id: 'installazione-15',
+        index: 'I.15',
+        title: 'Installazione Spaziale XV',
+        year: '2023',
+        medium: 'Installazione scultorea',
+        dimensions: 'Dimensioni ambientali',
+        image: assetPath('assets/installazione/15.jpg?v=20261229b'),
+        landscape: true,
       },
     ],
+    exhibitionPortal: {
+      roomId: 'installazione',
+      eyebrow: 'AMBIENTE 3D · SALA DELLE INSTALLAZIONI SOSPESE',
+      title: 'ESPOSIZIONE 3D — INSTALLAZIONE',
+      subtitle:
+        'Galleria architettonica in calce veneziana e cemento levigato con le 10 installazioni scultoree in tensione sospese a parete.',
+      badge: '10 INSTALLAZIONI 3D',
+      ctaLabel: 'ENTRA NELLA SALA INSTALLAZIONI 3D ↗',
+    },
   },
   {
     id: 'gallery',
-    index: '04',
+    index: '05',
     title: 'GALLERY',
     subtitle: 'ARCHIVIO FOTOGRAFICO E STUDIO',
-    yearRange: '2007 — 2026',
+    yearRange: '2014 — 2026',
     kind: 'masonry',
     artworks: [
       {
         id: 'gallery-01',
         index: 'A.01',
-        title: 'Archivio Studio I',
-        year: '2017',
+        title: 'Archivio Studio 00',
+        year: '2026',
         medium: 'Documentazione fotografica',
         dimensions: 'Archivio KVEE',
-        image: assetPath('assets/gallery/1.jpg'),
+        image: assetPath('assets/gallery/00.jpg'),
       },
       {
         id: 'gallery-02',
         index: 'A.02',
-        title: 'Archivio Studio II',
-        year: '2017',
+        title: 'Archivio Storico I',
+        year: '2015',
         medium: 'Documentazione fotografica',
         dimensions: 'Archivio KVEE',
-        image: assetPath('assets/gallery/2.jpg'),
+        image: assetPath('assets/gallery/10269360_10207521147297491_9136817474070916761_n.jpg'),
       },
       {
         id: 'gallery-03',
         index: 'A.03',
-        title: 'Archivio Studio III',
-        year: '2017',
+        title: 'Archivio Storico II',
+        year: '2015',
         medium: 'Documentazione fotografica',
         dimensions: 'Archivio KVEE',
-        image: assetPath('assets/gallery/3.jpg'),
+        image: assetPath('assets/gallery/12039250_10207903494214284_1607570071981119554_n.jpg'),
       },
       {
         id: 'gallery-04',
         index: 'A.04',
-        title: 'Archivio Studio IV',
-        year: '2026',
+        title: 'Sessione Studio 2016 I',
+        year: '2016',
         medium: 'Documentazione fotografica',
         dimensions: 'Archivio KVEE',
-        image: assetPath('assets/gallery/4.webp'),
+        image: assetPath('assets/gallery/1469782974961.jpg'),
       },
       {
         id: 'gallery-05',
         index: 'A.05',
-        title: 'Archivio Studio V',
-        year: '2026',
+        title: 'Sessione Studio 2016 II',
+        year: '2016',
         medium: 'Documentazione fotografica',
         dimensions: 'Archivio KVEE',
-        image: assetPath('assets/gallery/5.webp'),
+        image: assetPath('assets/gallery/1470866167260.jpg'),
       },
       {
         id: 'gallery-06',
         index: 'A.06',
-        title: 'Archivio Studio VI',
-        year: '2026',
+        title: 'Ricerca Materica I',
+        year: '2025',
         medium: 'Documentazione fotografica',
         dimensions: 'Archivio KVEE',
-        image: assetPath('assets/gallery/6.webp'),
+        image: assetPath('assets/gallery/1749924207769.jpg'),
       },
       {
         id: 'gallery-07',
         index: 'A.07',
-        title: 'Embla',
-        year: '2007',
-        medium: 'Archivio storico',
+        title: 'Ricerca Materica II',
+        year: '2025',
+        medium: 'Documentazione fotografica',
         dimensions: 'Archivio KVEE',
-        image: assetPath('assets/gallery/7.jpg'),
+        image: assetPath('assets/gallery/1749932198252.jpg'),
+      },
+      {
+        id: 'gallery-08',
+        index: 'A.08',
+        title: 'Ricerca Materica III',
+        year: '2025',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/1750048674653.jpg'),
+      },
+      {
+        id: 'gallery-09',
+        index: 'A.09',
+        title: 'Ricerca Materica IV',
+        year: '2025',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/1750053199576.jpg'),
+      },
+      {
+        id: 'gallery-10',
+        index: 'A.10',
+        title: 'Backstage & Opera I',
+        year: '2021',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/FB_IMG_1612946488159.jpg'),
+      },
+      {
+        id: 'gallery-11',
+        index: 'A.11',
+        title: 'Esposizione & Studio I',
+        year: '2025',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/FB_IMG_1758519350524.jpg'),
+      },
+      {
+        id: 'gallery-12',
+        index: 'A.12',
+        title: 'Esposizione & Studio II',
+        year: '2025',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/FB_IMG_1758519371343.jpg'),
+      },
+      {
+        id: 'gallery-13',
+        index: 'A.13',
+        title: 'Atelier 2021 I',
+        year: '2021',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/IMG-20210114-WA0003.jpg'),
+      },
+      {
+        id: 'gallery-14',
+        index: 'A.14',
+        title: 'Atelier 2021 II',
+        year: '2021',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/IMG-20210123-WA0002.jpg'),
+      },
+      {
+        id: 'gallery-15',
+        index: 'A.15',
+        title: 'Dettaglio Studio 2022 I',
+        year: '2022',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/IMG_20220127_144633.jpg'),
+      },
+      {
+        id: 'gallery-16',
+        index: 'A.16',
+        title: 'Lavorazione 2022 I',
+        year: '2022',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/IMG_20220317_090305.jpg'),
+      },
+      {
+        id: 'gallery-17',
+        index: 'A.17',
+        title: 'Lavorazione 2022 II',
+        year: '2022',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/IMG_20220317_090429.jpg'),
+      },
+      {
+        id: 'gallery-18',
+        index: 'A.18',
+        title: 'Lavorazione 2022 III',
+        year: '2022',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/IMG_20220317_090639.jpg'),
+      },
+      {
+        id: 'gallery-19',
+        index: 'A.19',
+        title: 'Lavorazione 2022 IV',
+        year: '2022',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/IMG_20220317_090731.jpg'),
+      },
+      {
+        id: 'gallery-20',
+        index: 'A.20',
+        title: 'Notturno Studio 2023',
+        year: '2023',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/IMG_20230420_211219.jpg'),
+      },
+      {
+        id: 'gallery-21',
+        index: 'A.21',
+        title: 'Allestimento Luglio I',
+        year: '2023',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/IMG_20230727_215528.jpg'),
+      },
+      {
+        id: 'gallery-22',
+        index: 'A.22',
+        title: 'Allestimento Luglio II',
+        year: '2023',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/IMG_20230727_220411.jpg'),
+      },
+      {
+        id: 'gallery-23',
+        index: 'A.23',
+        title: 'Allestimento Luglio III',
+        year: '2023',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/IMG_20230727_220422.jpg'),
+      },
+      {
+        id: 'gallery-24',
+        index: 'A.24',
+        title: 'Allestimento Luglio IV',
+        year: '2023',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/IMG_20230727_221847.jpg'),
+      },
+      {
+        id: 'gallery-25',
+        index: 'A.25',
+        title: 'PAX 11',
+        year: '2024',
+        medium: 'Documentazione fotografica',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/PAX%2011.jpg'),
+      },
+      {
+        id: 'gallery-26',
+        index: 'A.26',
+        title: 'Murales 8',
+        year: '2024',
+        medium: 'Intervento urbano',
+        dimensions: 'Archivio KVEE',
+        image: assetPath('assets/gallery/murales%208.jpg'),
       },
     ],
-  },
-  {
-    id: 'bio',
-    index: '05',
-    title: 'BIO & MANIFESTO',
-    subtitle: 'ENRICO GIOVANNI VIANELLO / POETICA',
-    yearRange: 'ARCHIVIO',
-    kind: 'bio',
-    bio: {
-      artistName: 'Enrico Giovanni Vianello',
-      moniker: 'KVEE',
-      portrait: assetPath('assets/enricovianello.jpg'),
-      portraitCaption:
-        'ENRICO GIOVANNI VIANELLO — ARTISTA, PROGETTISTA, MAGO E INVENTORE',
-      lead: 'La ricerca di KVEE (Enrico Giovanni Vianello) attraversa grafica, pittura e installazione scultorea, indagando il rapporto tra segno rigoroso, materia grezza e occupazione dello spazio.',
-      paragraphs: [
-        'Ogni ciclo di lavoro nasce come un dispositivo strutturale: dalla sintesi bidimensionale della grafica fino alla tensione fisica delle installazioni, il linguaggio mantiene un equilibrio costante tra geometria essenziale e gesto organico.',
-        'Questo archivio raccoglie una selezione cronologica di opere e progetti espositivi. I testi biografici definitivi, le schede critiche e il catalogo completo delle mostre possono essere aggiornati direttamente in src/data/kvee.ts.',
-      ],
-      milestones: [
-        {
-          year: '2026',
-          title: 'Archivio Digitale KVEE — Edizione Monografica',
-          location: 'Venezia / Online',
-        },
-        {
-          year: '2023',
-          title: 'Ciclo Installazioni e Sculture — Selezione Opere',
-          location: 'Italia',
-        },
-        {
-          year: '2019',
-          title: 'Ricerca Pittorica e Grafica — Serie Strutture',
-          location: 'Italia',
-        },
-        {
-          year: '2007',
-          title: 'Premio Acquisto — Struttura Scultorea',
-          location: 'Archivio Storico',
-        },
-      ],
-      contacts: [
-        {
-          label: 'WEB',
-          value: 'WWW.KVEE.IT',
-          href: 'https://www.kvee.it',
-        },
-        {
-          label: 'MAIL',
-          value: 'INFO@KVEE.IT',
-          href: 'mailto:info@kvee.it',
-        },
-        {
-          label: 'CELL',
-          value: '340 31 34 113',
-          href: 'tel:+393403134113',
-        },
-        {
-          label: 'STUDIO',
-          value: 'VENEZIA / JESOLO, ITALIA',
-        },
-      ],
-    },
-    manifesto: {
-      eyebrow: 'MANIFESTO POETICO — BROCHURE MONOGRAFICA',
-      headline: 'AMORE UNIVERSALE E TRASPARENTE',
-      pullQuote:
-        '«Lo spazio che è vuoto per contenere tutto, è la vera porta in cui avviene la trasmissione.»',
-      paragraphs: [
-        'Mi soffermavo a contemplare il mondo, nel suo andare e venire di file di genti, nel quotidiano della propria esistenza caotica e rumorosa, nell’intreccio di anime e animali che affollano i centri, tra persone che si spostano, si agitano, più o meno consapevoli, con molte perplessità e molte perversità. Ponendomi da filtro ad ascoltare le molte sfaccettature che il genere umano racchiude in se stesso, volevo mescolare le frequenze di suoni che calcano la mente di fuori, a volte striduli, metallici, con il lieve suono di molti animi che si scaldano della propria passione.',
-        'Sono immagini taglienti, istanti presi per rappresentare più caratteristiche espressive nello stesso momento: contrasti, sfumature, dove le forme cambiano a seconda della differente riflessione della luce. Il sottile limbo che divide i corpi è il vasto campo della mutazione, la volontà di essere altra cosa. Lo spazio che è vuoto per contenere tutto, è la vera porta in cui avviene la trasmissione. L’interscambio genera forme nuove, nuovi oggetti verosimili a questa realtà, ma molto più acuti, più accesi, più scintillanti e trasparenti.',
-      ],
-      pillars: [
-        {
-          index: 'M.01',
-          title: 'FILTRO E FREQUENZE',
-          text: 'Ascoltare le molte sfaccettature umane per mescolare i suoni striduli e metallici del quotidiano con il lieve calore degli animi accesi dalla passione.',
-        },
-        {
-          index: 'M.02',
-          title: 'LIMBO E MUTAZIONE',
-          text: 'Immagini taglienti che condensano contrasti e sfumature: il sottile limbo tra i corpi diventa il campo della mutazione e della volontà di essere altra cosa.',
-        },
-        {
-          index: 'M.03',
-          title: 'TRASMISSIONE TRASPARENTE',
-          text: 'Dallo spazio vuoto nasce l’interscambio che genera forme nuove, verosimili alla realtà ma più acute, accese, scintillanti e trasparenti.',
-        },
-      ],
-      exhibition: {
-        label: 'CONTESTO ESPOSITIVO — JESOLO / BIBLIOTECA CIVICA',
-        title: 'Amore universale e trasparente',
-        paragraphs: [
-          'Il Comune di Jesolo in collaborazione con la Biblioteca Civica dedicano una serata all’amore nella settimana di San Valentino: la storia tra Frida Kahlo e Diego Rivera, un amore artistico, totale, una bruciante passione.',
-          'Il gruppo di lettori «Volta la carta» dà voce a questi personaggi e alla loro storia, la musica e il canto danno un suono al loro amore. L’artista Enrico dà l’immagine del discorso con l’allestimento della sua mostra dal titolo «Amore universale e trasparente».',
-        ],
-        note: 'BROCHURE ESPOSITIVA — ALLESTIMENTO, LETTURE, MUSICA E DEGUSTAZIONE DI CIOCCOLATA ORIGINARIA DEL MESSICO',
-      },
-      catalogueLabel: 'INDICE OPERE IN BROCHURE',
-      catalogue: [
-        { index: '01', title: 'Amalgamazione', medium: 'Smalti su telone PVC' },
-        { index: '02', title: 'Satiro di idee', medium: 'Smalti su telone termico' },
-        { index: '03', title: 'L’aura', medium: 'Smalti su telone termico' },
-        { index: '04', title: 'Angelo rapito', medium: 'Tecnica mista su tavola' },
-        { index: '05', title: 'Costellazione di simboli', medium: 'Smalti su telone termico' },
-        { index: '06', title: 'Tutto in piazza', medium: 'Smalti su canvas' },
-        { index: '07', title: 'Il mio eroe', medium: 'Smalti su telone termico' },
-        { index: '08', title: 'Rivelazione', medium: 'Tecnica mista su tavola' },
-        { index: '09', title: 'Il bacio della finge', medium: 'Tecnica mista su tavola' },
-      ],
-      signature: {
-        name: 'ENRICO GIOVANNI VIANELLO',
-        role: 'ARTISTA, PROGETTISTA, MAGO E INVENTORE',
-      },
-    },
   },
   {
     id: 'shop',
@@ -1077,3 +1386,180 @@ export const KVEE_SECTIONS: KveeSection[] = [
     },
   },
 ];
+
+export interface ExhibitionRoomMeta {
+  id: ExhibitionRoomId;
+  shortLabel: string;
+  eyebrow: string;
+  dragHint: string;
+  clickHint: string;
+  isRandomRotation: boolean;
+  allowPolarityInvert?: boolean;
+}
+
+export const EXHIBITION_ROOMS: Record<ExhibitionRoomId, ExhibitionRoomMeta> = {
+  grafica: {
+    id: 'grafica',
+    shortLabel: '01 · GRAFICA 3D',
+    eyebrow: 'GABINETTO DELLA GRAFICA 3D — 9 OPERE RANDOM',
+    dragHint: 'TRASCINA PER ESPLORARE IL GABINETTO GRAFICO',
+    clickHint: 'CLICCA UNA GRAFICA PER AVVICINARTI',
+    isRandomRotation: true,
+    allowPolarityInvert: true,
+  },
+  pittura: {
+    id: 'pittura',
+    shortLabel: '02 · PITTURA 3D',
+    eyebrow: 'PINACOTECA CONTEMPORANEA 3D — 9 PITTURE RANDOM',
+    dragHint: 'TRASCINA PER ESPLORARE LA PINACOTECA',
+    clickHint: 'CLICCA UN DIPINTO PER AVVICINARTI',
+    isRandomRotation: true,
+  },
+  installazione: {
+    id: 'installazione',
+    shortLabel: '03 · INSTALLAZIONE 3D',
+    eyebrow: 'SALA INSTALLAZIONI SOSPESE 3D — 10 OPERE',
+    dragHint: 'TRASCINA PER ESPLORARE LA SALA',
+    clickHint: 'CLICCA UN’INSTALLAZIONE PER AVVICINARTI',
+    isRandomRotation: false,
+  },
+};
+
+const GRAFICA_PIXEL_DIMS: Record<string, [number, number]> = {
+  '1': [1080, 1550],
+  '2': [2400, 1735],
+  '3': [3488, 2482],
+  '4': [1670, 2400],
+  '5': [3409, 2199],
+  '6': [3492, 2488],
+  '7': [1557, 2200],
+  '8': [1557, 2200],
+  '9': [2200, 1546],
+  '10': [1764, 2200],
+  '11': [1573, 2200],
+  '12': [1557, 2200],
+  '13': [2200, 1675],
+  '14': [1556, 2200],
+  '15': [1557, 2200],
+  '16': [1600, 1131],
+  '17': [1600, 1131],
+  '18': [1600, 1131],
+  '19': [1600, 1131],
+  '20': [2200, 1650],
+  '21': [1920, 1920],
+  '22': [1059, 1059],
+  '23': [2200, 1578],
+  '24': [1920, 1920],
+};
+
+const PITTURA_PIXEL_DIMS: Record<string, [number, number]> = {
+  '1': [2200, 1528],
+  '2': [1796, 2022],
+  '3': [2200, 982],
+  '4': [2200, 1240],
+  '5': [2200, 1081],
+  '6': [1521, 2200],
+  '7': [2200, 2182],
+  '8': [1379, 2200],
+  '9': [1220, 2200],
+  '10': [2200, 1123],
+  '11': [1760, 2200],
+  '12': [2052, 2200],
+  '13': [1736, 2200],
+  '14': [1467, 2200],
+  '15': [2200, 2200],
+  '16': [2200, 1938],
+  '17': [2200, 1549],
+  '18': [1600, 2200],
+  '19': [1600, 1240],
+  '20': [2200, 1682],
+  '21': [2200, 2039],
+};
+
+const NINE_WORK_WALL_SLOTS: { wall: MuseumWallId; wallLabel: string }[] = [
+  { wall: 'north', wallLabel: 'PARETE NORD' },
+  { wall: 'north', wallLabel: 'PARETE NORD' },
+  { wall: 'north', wallLabel: 'PARETE NORD' },
+  { wall: 'east', wallLabel: 'PARETE EST' },
+  { wall: 'east', wallLabel: 'PARETE EST' },
+  { wall: 'south', wallLabel: 'PARETE SUD' },
+  { wall: 'south', wallLabel: 'PARETE SUD' },
+  { wall: 'west', wallLabel: 'PARETE OVEST' },
+  { wall: 'west', wallLabel: 'PARETE OVEST' },
+];
+
+function pickRandomSubset<T>(items: T[], count: number): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy.slice(0, Math.min(count, copy.length));
+}
+
+function extractFileNumber(imageUrl: string): string {
+  const clean = imageUrl.split('?')[0];
+  const file = clean.split('/').pop() || '1.jpg';
+  return file.replace(/\.[^.]+$/, '');
+}
+
+/**
+ * Returns the 3D gallery artwork lineup for any of the 3 rooms:
+ * - 'installazione': the 10 curated sculptural installations
+ * - 'grafica': 9 randomly rotated graphics from section 01 / GRAFICA
+ * - 'pittura': 9 randomly rotated paintings from section 02 / PITTURA
+ */
+export function buildExhibitionRoomArtworks(roomId: ExhibitionRoomId): ExhibitionArtwork[] {
+  if (roomId === 'installazione') {
+    return KVEE_SITE.exhibition360.artworks.map((a) => ({
+      ...a,
+      framingMode: 'sculptural-cutout',
+    }));
+  }
+
+  const section = KVEE_SECTIONS.find((s) => s.id === roomId);
+  const pool = section?.artworks ?? [];
+  const chosen = pickRandomSubset(pool, 9);
+  const isGrafica = roomId === 'grafica';
+  const dimLookup = isGrafica ? GRAFICA_PIXEL_DIMS : PITTURA_PIXEL_DIMS;
+
+  return chosen.map((work, idx) => {
+    const slot = NINE_WORK_WALL_SLOTS[idx % NINE_WORK_WALL_SLOTS.length];
+    const num = extractFileNumber(work.image);
+    const [natW, natH] = dimLookup[num] ?? (work.landscape ? [2200, 1550] : [1600, 2200]);
+    const aspect = natW / Math.max(natH, 1);
+
+    // Calibrate physical height so 3 works on North wall always have generous museum breathing room
+    const maxPhysicalW = isGrafica ? 1.92 : 2.18;
+    const maxPhysicalH = isGrafica ? 1.56 : 1.78;
+    const displayHeightMeters = Number(
+      Math.min(maxPhysicalH, maxPhysicalW / Math.max(aspect, 0.45)).toFixed(3)
+    );
+
+    const thumbFolder = isGrafica ? 'grafica' : 'pittura';
+    const thumbImage = assetPath(`assets/${thumbFolder}/thumbs/${num}.webp`);
+
+    const description = isGrafica
+      ? 'Composizione grafica originale dell’archivio KVEE allestita con passepartout museale su parete minerale in ardesia per esaltare tensione del segno, ritmo geometrico e contrasto.'
+      : 'Opera pittorica dell’archivio KVEE montata su telaio profondo a cassetta americana con illuminazione direzionale dedicata per evidenziare stratificazioni cromatiche e rilievo materico.';
+
+    return {
+      id: `${roomId}-3d-${work.id}`,
+      index: work.index,
+      title: work.title,
+      year: work.year,
+      medium: work.medium,
+      dimensions: work.dimensions,
+      description,
+      wall: slot.wall,
+      wallLabel: slot.wallLabel,
+      thumbImage,
+      hdImage: work.image,
+      image: work.image,
+      naturalWidth: natW,
+      naturalHeight: natH,
+      displayHeightMeters,
+      framingMode: isGrafica ? 'graphic-passepartout' : 'painting-floater',
+    };
+  });
+}

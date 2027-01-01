@@ -4,26 +4,38 @@ import { kveeAudio } from '../audio/kveeAudio';
 
 interface DarkFocusInspectorProps {
   artwork: ExhibitionArtwork;
+  inverted?: boolean;
+  onToggleInvert?: () => void;
   onExit: () => void;
 }
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 5;
 
-export function DarkFocusInspector({ artwork, onExit }: DarkFocusInspectorProps) {
+export function DarkFocusInspector({
+  artwork,
+  inverted = false,
+  onToggleInvert,
+  onExit,
+}: DarkFocusInspectorProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [activeSrc, setActiveSrc] = useState(artwork.hdImage);
-  const [isFullRes, setIsFullRes] = useState(false);
+  const [isFullRes, setIsFullRes] = useState(artwork.hdImage === artwork.image);
 
-  // Instant 2K HD preview -> seamless background swap to 100% lossless original PNG
+  // Instant 2K HD preview -> seamless background swap to 100% lossless original file
   useEffect(() => {
     let cancelled = false;
     setActiveSrc(artwork.hdImage);
-    setIsFullRes(false);
 
+    if (artwork.hdImage === artwork.image) {
+      setIsFullRes(true);
+      return;
+    }
+
+    setIsFullRes(false);
     const hiRes = new Image();
     hiRes.decoding = 'async';
     hiRes.src = artwork.image;
@@ -54,8 +66,8 @@ export function DarkFocusInspector({ artwork, onExit }: DarkFocusInspectorProps)
   const clampOffset = useCallback((nx: number, ny: number, nextScale: number) => {
     const stage = stageRef.current;
     if (!stage || nextScale <= 1.01) return { x: 0, y: 0 };
-    const maxX = (stage.clientWidth * (nextScale - 1)) * 0.58;
-    const maxY = (stage.clientHeight * (nextScale - 1)) * 0.58;
+    const maxX = stage.clientWidth * (nextScale - 1) * 0.58;
+    const maxY = stage.clientHeight * (nextScale - 1) * 0.58;
     return {
       x: Math.max(-maxX, Math.min(maxX, nx)),
       y: Math.max(-maxY, Math.min(maxY, ny)),
@@ -209,7 +221,6 @@ export function DarkFocusInspector({ artwork, onExit }: DarkFocusInspectorProps)
           if (target.dataset.role === 'backdrop') {
             onExit();
           } else if (target.dataset.role === 'artwork-img') {
-            // Crisp click on the artwork toggles between 1x and 2.4x deep detail zoom
             kveeAudio.playUiTick();
             if (scaleRef.current > 1.15) {
               applyTransform(1, 0, 0);
@@ -220,7 +231,11 @@ export function DarkFocusInspector({ artwork, onExit }: DarkFocusInspectorProps)
                 const cx = e.clientX - (rect.left + rect.width * 0.5);
                 const cy = e.clientY - (rect.top + rect.height * 0.5);
                 const targetScale = 2.4;
-                applyTransform(targetScale, -cx * (targetScale - 1) * 0.55, -cy * (targetScale - 1) * 0.55);
+                applyTransform(
+                  targetScale,
+                  -cx * (targetScale - 1) * 0.55,
+                  -cy * (targetScale - 1) * 0.55
+                );
               } else {
                 applyTransform(2.4, 0, 0);
               }
@@ -266,6 +281,7 @@ export function DarkFocusInspector({ artwork, onExit }: DarkFocusInspectorProps)
           className="dark-focus-img dark-focus-img--ready"
           style={{
             transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${scale})`,
+            filter: inverted ? 'invert(1)' : 'none',
           }}
         />
       </div>
@@ -278,7 +294,7 @@ export function DarkFocusInspector({ artwork, onExit }: DarkFocusInspectorProps)
       </div>
       <button
         type="button"
-        className="dark-focus-close mono"
+        className="dark-focus-close cta-aqua mono"
         onClick={onExit}
         aria-label="Torna alla scheda opera"
       >
@@ -286,6 +302,16 @@ export function DarkFocusInspector({ artwork, onExit }: DarkFocusInspectorProps)
       </button>
 
       <div className="dark-focus-controls mono" aria-label="Controlli zoom ispezione">
+        {onToggleInvert && (
+          <button
+            type="button"
+            className="dark-focus-ctrl-btn cta-aqua"
+            onClick={onToggleInvert}
+            aria-pressed={inverted}
+          >
+            {inverted ? '◑ N/B → B/N' : '◐ B/N → N/B'}
+          </button>
+        )}
         <button
           type="button"
           className="dark-focus-ctrl-btn"

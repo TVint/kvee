@@ -3,6 +3,7 @@ import {
   KVEE_SECTIONS,
   KVEE_SITE,
   type ArtworkItem,
+  type ExhibitionRoomId,
   type KveeSection,
   type ThemeMode,
 } from './data/kvee';
@@ -10,6 +11,7 @@ import { GrainOverlay } from './components/GrainOverlay';
 import { BackgroundParticles } from './components/BackgroundParticles';
 import { KveeCursor } from './components/KveeCursor';
 import { KveeLogo } from './components/KveeLogo';
+import { SectionIcon } from './components/SectionIcon';
 import { KveePreloader } from './components/KveePreloader';
 import { Exhibition360Modal } from './components/Exhibition360Modal';
 import { HeroSlideBanner } from './components/HeroSlideBanner';
@@ -21,9 +23,10 @@ export function App() {
   // Permanently locked to Dark theme
   const theme: ThemeMode = 'dark';
   const [showPreloader, setShowPreloader] = useState<boolean>(true);
-  const [showExhibition360, setShowExhibition360] = useState<boolean>(false);
-  const [musicPlaying, setMusicPlaying] = useState<boolean>(false);
+  const [activeExhibitionRoom, setActiveExhibitionRoom] =
+    useState<ExhibitionRoomId | null>(null);
   const [invertGrafica, setInvertGrafica] = useState<boolean>(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [activeSectionId, setActiveSectionId] = useState<string>(KVEE_SECTIONS[0].id);
   const [cardScales, setCardScales] = useState<number[]>(() =>
     KVEE_SECTIONS.map(() => 1)
@@ -53,24 +56,7 @@ export function App() {
     }
   }, [theme]);
 
-  // Sync audio state & gently start soft jazz on first user interaction
-  useEffect(() => {
-    const unsub = kveeAudio.subscribe(setMusicPlaying);
-    const onFirstGesture = () => {
-      kveeAudio.startOnFirstGesture();
-      window.removeEventListener('pointerdown', onFirstGesture);
-      window.removeEventListener('keydown', onFirstGesture);
-    };
-    window.addEventListener('pointerdown', onFirstGesture, { passive: true });
-    window.addEventListener('keydown', onFirstGesture);
-    return () => {
-      unsub();
-      window.removeEventListener('pointerdown', onFirstGesture);
-      window.removeEventListener('keydown', onFirstGesture);
-    };
-  }, []);
-
-  // Always start from the very top (01 / GRAFICA) on every page reload
+  // Always start from the very top (01 / BIO & MANIFESTO) on every page reload
   useEffect(() => {
     if ('scrollRestoration' in window.history) {
       window.history.scrollRestoration = 'manual';
@@ -78,13 +64,10 @@ export function App() {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, []);
 
-  const toggleAudio = useCallback(() => {
-    kveeAudio.toggleMusic();
-  }, []);
-
-  const openExhibition3D = useCallback(() => {
+  const openExhibition3D = useCallback((roomId: ExhibitionRoomId) => {
     kveeAudio.playSectionClick();
-    setShowExhibition360(true);
+    setMobileMenuOpen(false);
+    setActiveExhibitionRoom(roomId);
   }, []);
 
   const toggleInvertGrafica = useCallback(() => {
@@ -106,10 +89,11 @@ export function App() {
     if (idx === -1 || !sentinel) return;
 
     const rootStyles = getComputedStyle(document.documentElement);
-    const topbarH = parseFloat(rootStyles.getPropertyValue('--topbar-h')) || 56;
+    const rawTopbarH = parseFloat(rootStyles.getPropertyValue('--topbar-h'));
+    const topbarH = Number.isFinite(rawTopbarH) ? rawTopbarH : 0;
     const headerH = parseFloat(rootStyles.getPropertyValue('--stack-header-h')) || 52;
     const stackStep = headerH - 1;
-    const stickyOffset = topbarH - 1 + idx * stackStep;
+    const stickyOffset = Math.max(0, topbarH - 1) + idx * stackStep;
 
     const targetY = Math.max(
       0,
@@ -125,7 +109,8 @@ export function App() {
     const updateDepth = () => {
       rafId = 0;
       const rootStyles = getComputedStyle(document.documentElement);
-      const topbarH = parseFloat(rootStyles.getPropertyValue('--topbar-h')) || 56;
+      const rawTopbarH = parseFloat(rootStyles.getPropertyValue('--topbar-h'));
+      const topbarH = Number.isFinite(rawTopbarH) ? rawTopbarH : 0;
       const headerH = parseFloat(rootStyles.getPropertyValue('--stack-header-h')) || 52;
       const vh = window.innerHeight || 800;
 
@@ -160,14 +145,15 @@ export function App() {
 
     const updateStickyTops = () => {
       const rootStyles = getComputedStyle(document.documentElement);
-      const topbarH = parseFloat(rootStyles.getPropertyValue('--topbar-h')) || 56;
+      const rawTopbarH = parseFloat(rootStyles.getPropertyValue('--topbar-h'));
+      const topbarH = Number.isFinite(rawTopbarH) ? rawTopbarH : 0;
       const headerH = parseFloat(rootStyles.getPropertyValue('--stack-header-h')) || 52;
       const stackStep = headerH - 1;
       const vh = window.innerHeight || 800;
 
       const nextTops = KVEE_SECTIONS.map((sec, idx) => {
         // Body starts immediately below its pinned section header
-        const baseBodyStickyTop = topbarH - 1 + (idx + 1) * stackStep;
+        const baseBodyStickyTop = Math.max(0, topbarH - 1) + (idx + 1) * stackStep;
         const el = wrapperRefs.current[sec.id];
         if (!el) return baseBodyStickyTop;
         const cardH = el.offsetHeight;
@@ -239,13 +225,113 @@ export function App() {
 
       {showPreloader && <KveePreloader onDone={handlePreloaderDone} />}
 
-      {showExhibition360 && (
+      {activeExhibitionRoom && (
         <Exhibition360Modal
           theme={theme}
-          onClose={() => setShowExhibition360(false)}
+          roomId={activeExhibitionRoom}
+          invertGrafica={invertGrafica}
+          onToggleInvertGrafica={toggleInvertGrafica}
+          onSwitchRoom={openExhibition3D}
+          onClose={() => setActiveExhibitionRoom(null)}
         />
       )}
 
+      {/* Desktop Fixed Left Sidebar Menu */}
+      <aside className="side-nav" aria-label="Menu laterale archivio">
+        <button
+          type="button"
+          className="side-nav__brand"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label="Torna all'inizio"
+        >
+          <KveeLogo height={50} />
+          <span className="side-nav__artist mono">{KVEE_SITE.artist}</span>
+        </button>
+
+        <nav className="side-nav__list" aria-label="Sezioni archivio">
+          {KVEE_SECTIONS.map((sec) => (
+            <button
+              key={sec.id}
+              type="button"
+              className="side-nav__item mono"
+              data-active={activeSectionId === sec.id}
+              onClick={() => scrollToSection(sec.id)}
+            >
+              <span className="side-nav__idx">
+                <SectionIcon sectionId={sec.id} size={15} />
+              </span>
+              <span className="side-nav__title">{sec.title}</span>
+              <span className="side-nav__arrow" aria-hidden="true">
+                →
+              </span>
+            </button>
+          ))}
+        </nav>
+
+        <div className="side-nav__3d-guide" aria-hidden="true">
+          <svg
+            className="side-nav__3d-icon"
+            width="34"
+            height="34"
+            viewBox="0 0 36 36"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.35"
+            strokeLinecap="square"
+            strokeLinejoin="miter"
+          >
+            {/* Minimalist museum gallery wall & framed artwork */}
+            <polyline points="4,30 4,6 32,6 32,30" opacity="0.45" />
+            <rect x="9.5" y="10.5" width="17" height="13" />
+            <rect x="12.5" y="13.5" width="11" height="7" opacity="0.85" />
+            <line x1="18" y1="3.5" x2="18" y2="6" />
+          </svg>
+          <span className="side-nav__3d-label mono">ESPOSIZIONI 3D</span>
+          <svg
+            className="side-nav__3d-arrow"
+            width="16"
+            height="22"
+            viewBox="0 0 16 22"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="square"
+            strokeLinejoin="miter"
+          >
+            <line x1="8" y1="1" x2="8" y2="19" />
+            <polyline points="3 14 8 19.5 13 14" />
+          </svg>
+        </div>
+
+        <div className="side-nav__cta-block" aria-label="Accesso rapido sale 3D">
+          <button
+            type="button"
+            className="side-nav__cta cta-aqua mono"
+            onClick={() => openExhibition3D('grafica')}
+          >
+            <span>3D · GRAFICA</span>
+            <span>↗</span>
+          </button>
+          <button
+            type="button"
+            className="side-nav__cta cta-aqua mono"
+            onClick={() => openExhibition3D('pittura')}
+          >
+            <span>3D · PITTURA</span>
+            <span>↗</span>
+          </button>
+          <button
+            type="button"
+            className="side-nav__cta cta-aqua mono"
+            onClick={() => openExhibition3D('installazione')}
+          >
+            <span>3D · INSTALLAZ.</span>
+            <span>↗</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile / Tablet Compact Top Bar */}
       <header className="top-bar">
         <button
           type="button"
@@ -256,50 +342,54 @@ export function App() {
           <KveeLogo height={20} />
         </button>
 
-        <nav className="top-bar__nav" aria-label="Archive sections">
-          {KVEE_SECTIONS.map((sec) => (
-            <button
-              key={sec.id}
-              type="button"
-              className="top-bar__nav-btn mono"
-              data-active={activeSectionId === sec.id}
-              onClick={() => scrollToSection(sec.id)}
-            >
-              <span>{sec.index}</span>
-              <span>{sec.title}</span>
-            </button>
-          ))}
-        </nav>
-
         <div className="top-bar__actions">
           <button
             type="button"
-            className="top-bar__action-btn mono"
-            onClick={toggleAudio}
-            aria-label={musicPlaying ? 'Disattiva musica jazz' : 'Attiva musica jazz'}
+            className="top-bar__action-btn top-bar__hamburger"
+            data-active={mobileMenuOpen}
+            onClick={() => {
+              kveeAudio.playUiTick();
+              setMobileMenuOpen((v) => !v);
+            }}
+            aria-expanded={mobileMenuOpen}
+            aria-label={mobileMenuOpen ? 'Chiudi menu' : 'Apri menu'}
           >
-            {musicPlaying ? '♪ ON' : '♪ OFF'}
+            {mobileMenuOpen ? (
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="square"
+                aria-hidden="true"
+              >
+                <line x1="4" y1="4" x2="16" y2="16" />
+                <line x1="16" y1="4" x2="4" y2="16" />
+              </svg>
+            ) : (
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="square"
+                aria-hidden="true"
+              >
+                <line x1="2.5" y1="5" x2="17.5" y2="5" />
+                <line x1="2.5" y1="10" x2="17.5" y2="10" />
+                <line x1="2.5" y1="15" x2="17.5" y2="15" />
+              </svg>
+            )}
           </button>
         </div>
       </header>
 
       <main className="archive-shell">
-        <section className="masthead">
-          <div>
-            <div className="mono" style={{ fontSize: '11px', letterSpacing: '0.16em', marginBottom: '12px' }}>
-              {KVEE_SITE.artist}
-            </div>
-            <h1 className="masthead__title">{KVEE_SITE.brand}</h1>
-          </div>
-          <div className="masthead__meta">
-            <p className="masthead__tagline mono">{KVEE_SITE.tagline}</p>
-          </div>
-        </section>
-
-        <HeroSlideBanner
-          onSelectArtwork={handleSelectArtwork}
-          onOpenExhibition3D={openExhibition3D}
-        />
+        <HeroSlideBanner />
 
         <div className="stack-container">
           {KVEE_SECTIONS.map((section, index) => (
@@ -307,15 +397,13 @@ export function App() {
               key={section.id}
               section={section}
               index={index}
+              isActive={activeSectionId === section.id}
               scale={cardScales[index] ?? 1}
               stickyTop={cardStickyTops[index]}
               onHeaderClick={scrollToSection}
               onSelectArtwork={handleSelectArtwork}
               onOpenExhibition3D={openExhibition3D}
               invertArtworks={section.id === 'grafica' ? invertGrafica : false}
-              onToggleInvertArtworks={
-                section.id === 'grafica' ? toggleInvertGrafica : undefined
-              }
               sentinelRef={(el) => {
                 sentinelRefs.current[section.id] = el;
               }}
@@ -332,17 +420,95 @@ export function App() {
         <span>{KVEE_SITE.footer.colophon}</span>
       </footer>
 
-      <nav className="mobile-footer-nav" aria-label="Menu rapido sezioni mobile">
+      {mobileMenuOpen && (
+        <div
+          className="mobile-drawer-backdrop"
+          onClick={() => setMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {mobileMenuOpen && (
+        <aside className="mobile-drawer" aria-label="Menu completo mobile">
+          <div className="mobile-drawer__head mono">
+            <span>MENU ARCHIVIO KVEE</span>
+            <button
+              type="button"
+              className="mobile-drawer__close cta-aqua mono"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="Chiudi menu"
+            >
+              ×
+            </button>
+          </div>
+
+          <div className="mobile-drawer__list">
+            {KVEE_SECTIONS.map((sec) => (
+              <button
+                key={sec.id}
+                type="button"
+                className="mobile-drawer__item mono"
+                data-active={activeSectionId === sec.id}
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  scrollToSection(sec.id);
+                }}
+              >
+                <span className="mobile-drawer__icon">
+                  <SectionIcon sectionId={sec.id} size={15} />
+                </span>
+                <span>{sec.title}</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="mobile-drawer__ctas">
+            <button
+              type="button"
+              className="mobile-drawer__cta cta-aqua mono"
+              onClick={() => openExhibition3D('grafica')}
+            >
+              <span>3D · GRAFICA</span>
+              <span>↗</span>
+            </button>
+            <button
+              type="button"
+              className="mobile-drawer__cta cta-aqua mono"
+              onClick={() => openExhibition3D('pittura')}
+            >
+              <span>3D · PITTURA</span>
+              <span>↗</span>
+            </button>
+            <button
+              type="button"
+              className="mobile-drawer__cta cta-aqua mono"
+              onClick={() => openExhibition3D('installazione')}
+            >
+              <span>3D · INSTALLAZ.</span>
+              <span>↗</span>
+            </button>
+          </div>
+        </aside>
+      )}
+
+      <nav className="mobile-footer-nav" aria-label="Menu rapido icone mobile">
         {KVEE_SECTIONS.map((sec) => (
           <button
             key={sec.id}
             type="button"
-            className="mobile-footer-nav__btn mono"
+            className="mobile-footer-nav__btn"
             data-active={activeSectionId === sec.id}
-            onClick={() => scrollToSection(sec.id)}
+            onClick={() => {
+              setMobileMenuOpen(false);
+              scrollToSection(sec.id);
+            }}
+            aria-label={sec.title}
+            title={sec.title}
           >
-            <span className="mobile-footer-nav__idx">{sec.index}</span>
-            <span>{sec.title}</span>
+            <span className="mobile-footer-nav__idx">
+              <SectionIcon sectionId={sec.id} size={17} />
+            </span>
           </button>
         ))}
       </nav>
@@ -356,6 +522,7 @@ export function App() {
           onToggleInvert={
             lightbox.sectionId === 'grafica' ? toggleInvertGrafica : undefined
           }
+          enableZoom={lightbox.sectionId === 'pittura'}
           onClose={() => setLightbox(null)}
           onNavigate={(nextIndex) =>
             setLightbox((prev) => (prev ? { ...prev, index: nextIndex } : null))

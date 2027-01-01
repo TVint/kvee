@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { KVEE_SITE } from '../data/kvee';
 import { KveeLogo } from './KveeLogo';
 
 interface KveePreloaderProps {
@@ -27,12 +28,22 @@ export function KveePreloader({ onDone }: KveePreloaderProps) {
     };
   }, [onDone]);
 
+  const bgSrc = import.meta.env.DEV
+    ? `${KVEE_SITE.backgroundTexture}&t=${Date.now()}`
+    : KVEE_SITE.backgroundTexture;
+
   return (
     <div
       className={`kvee-preloader${exiting ? ' kvee-preloader--exiting' : ''}`}
       role="status"
       aria-label="Caricamento archivio KVEE"
     >
+      <img
+        src={bgSrc}
+        alt=""
+        aria-hidden="true"
+        className="kvee-preloader__bg"
+      />
       <div className="kvee-preloader__inner">
         <div className="kvee-preloader__logo-loader">
           <div className="kvee-preloader__logo-base" aria-hidden="true">

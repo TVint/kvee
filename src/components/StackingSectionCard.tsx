@@ -1,16 +1,25 @@
-import type { CSSProperties } from 'react';
-import type { ArtworkItem, KveeSection } from '../data/kvee';
+import { useMemo, type CSSProperties } from 'react';
+import type { ArtworkItem, ExhibitionRoomId, KveeSection } from '../data/kvee';
+
+function shuffleArtworks(items: ArtworkItem[]): ArtworkItem[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
 interface StackingSectionCardProps {
   section: KveeSection;
   index: number;
+  isActive?: boolean;
   scale: number;
   stickyTop?: number;
   onHeaderClick: (sectionId: string) => void;
   onSelectArtwork: (section: KveeSection, artwork: ArtworkItem) => void;
-  onOpenExhibition3D?: () => void;
+  onOpenExhibition3D?: (roomId: ExhibitionRoomId) => void;
   invertArtworks?: boolean;
-  onToggleInvertArtworks?: () => void;
   sentinelRef: (el: HTMLDivElement | null) => void;
   wrapperRef: (el: HTMLElement | null) => void;
 }
@@ -18,13 +27,13 @@ interface StackingSectionCardProps {
 export function StackingSectionCard({
   section,
   index,
+  isActive = false,
   scale,
   stickyTop,
   onHeaderClick,
   onSelectArtwork,
   onOpenExhibition3D,
   invertArtworks = false,
-  onToggleInvertArtworks,
   sentinelRef,
   wrapperRef,
 }: StackingSectionCardProps) {
@@ -38,9 +47,24 @@ export function StackingSectionCard({
     ...(stickyTop !== undefined ? { '--card-sticky-top': `${Math.round(stickyTop)}px` } : {}),
   } as CSSProperties;
 
-  const isGraphite = section.kind === 'masonry' || section.kind === 'bio';
+  const isGraphite = section.kind === 'bio';
+  const isBordeaux = section.kind === 'shop' || section.kind === 'masonry';
+
+  const randomizedMasonry = useMemo(() => {
+    if (section.kind !== 'masonry' || !section.artworks) return [];
+    return shuffleArtworks(section.artworks);
+  }, [section.kind, section.artworks]);
+
+  const masonrySection = useMemo(
+    () => (section.kind === 'masonry' ? { ...section, artworks: randomizedMasonry } : section),
+    [section, randomizedMasonry]
+  );
   const headerToneClass = isGraphite ? ' stack-card__header--graphite' : '';
-  const cardToneClass = isGraphite ? ' stack-card--graphite' : '';
+  const cardToneClass = isGraphite
+    ? ' stack-card--graphite'
+    : isBordeaux
+    ? ' stack-card--shop'
+    : '';
 
   return (
     <>
@@ -53,6 +77,7 @@ export function StackingSectionCard({
       <button
         type="button"
         className={`stack-card__header${headerToneClass}`}
+        data-active={isActive}
         style={headerStyle}
         onClick={() => onHeaderClick(section.id)}
         aria-label={`Jump to ${section.title}`}
@@ -78,29 +103,7 @@ export function StackingSectionCard({
         <div className={`stack-card${cardToneClass}`}>
           <div className="stack-card__body">
             {section.kind === 'gallery' && section.artworks && (
-              <>
-                {onToggleInvertArtworks && (
-                  <div className="grafica-toolbar">
-                    <span className="grafica-toolbar__label mono">
-                      {invertArtworks
-                        ? 'POLARITÀ GRAFICA: NERO / BIANCO (INVERTITO)'
-                        : 'POLARITÀ GRAFICA: BIANCO / NERO (ORIGINALE)'}
-                    </span>
-                    <button
-                      type="button"
-                      className={`grafica-invert-btn cta-aqua mono${
-                        invertArtworks ? ' grafica-invert-btn--active' : ''
-                      }`}
-                      onClick={onToggleInvertArtworks}
-                      aria-pressed={invertArtworks}
-                    >
-                      {invertArtworks
-                        ? '◑ INVERTI N/B → B/N'
-                        : '◐ INVERTI B/N → N/B'}
-                    </button>
-                  </div>
-                )}
-                <div className="gallery-grid">
+              <div className="gallery-grid">
                   {section.artworks.map((work) => (
                     <button
                       key={work.id}
@@ -132,18 +135,17 @@ export function StackingSectionCard({
                       </div>
                     </button>
                   ))}
-                </div>
-              </>
+              </div>
             )}
 
-            {section.kind === 'masonry' && section.artworks && (
+            {section.kind === 'masonry' && randomizedMasonry.length > 0 && (
               <div className="masonry-grid">
-                {section.artworks.map((work) => (
+                {randomizedMasonry.map((work) => (
                   <button
                     key={work.id}
                     type="button"
                     className="masonry-card"
-                    onClick={() => onSelectArtwork(section, work)}
+                    onClick={() => onSelectArtwork(masonrySection, work)}
                     aria-label={`${work.title} (${work.year})`}
                   >
                     <div className="masonry-card__frame">
@@ -286,7 +288,7 @@ export function StackingSectionCard({
                             <button
                               type="button"
                               className="manifesto-cta cta-aqua mono"
-                              onClick={onOpenExhibition3D}
+                              onClick={() => onOpenExhibition3D('installazione')}
                             >
                               ESPOSIZIONE 3D ↗
                             </button>
@@ -345,6 +347,38 @@ export function StackingSectionCard({
                     <span>{section.shop.ctaLabel}</span>
                   )}
                 </div>
+              </div>
+            )}
+            {section.exhibitionPortal && onOpenExhibition3D && (
+              <div className="section-exhibition-portal">
+                <div className="section-exhibition-portal__meta">
+                  <div className="section-exhibition-portal__top mono">
+                    <span>{section.exhibitionPortal.eyebrow}</span>
+                    <span className="section-exhibition-portal__badge">
+                      {section.exhibitionPortal.badge}
+                    </span>
+                  </div>
+                  <h3 className="section-exhibition-portal__title">
+                    {section.exhibitionPortal.title}
+                  </h3>
+                  <p className="section-exhibition-portal__desc">
+                    {section.exhibitionPortal.subtitle}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  className="section-exhibition-portal__cta cta-aqua mono"
+                  onClick={() => onOpenExhibition3D(section.exhibitionPortal!.roomId)}
+                  aria-label={section.exhibitionPortal.title}
+                >
+                  <span className="section-exhibition-portal__cta-main">
+                    ESPOSIZIONE 3D
+                  </span>
+                  <span className="section-exhibition-portal__cta-sub">
+                    {section.exhibitionPortal.ctaLabel}
+                  </span>
+                </button>
               </div>
             )}
           </div>

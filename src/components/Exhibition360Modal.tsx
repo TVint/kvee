@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import {
-  KVEE_SITE,
+  buildExhibitionRoomArtworks,
+  EXHIBITION_ROOMS,
   type ExhibitionArtwork,
+  type ExhibitionRoomId,
   type MuseumWallId,
   type ThemeMode,
 } from '../data/kvee';
@@ -13,6 +15,10 @@ import { kveeAudio } from '../audio/kveeAudio';
 
 interface Exhibition360ModalProps {
   theme: ThemeMode;
+  roomId: ExhibitionRoomId;
+  invertGrafica?: boolean;
+  onToggleInvertGrafica?: () => void;
+  onSwitchRoom: (nextRoom: ExhibitionRoomId) => void;
   onClose: () => void;
 }
 
@@ -30,7 +36,8 @@ interface MountedArtwork {
   hitMesh: THREE.Mesh;
   frontMesh: THREE.Mesh;
   frontMaterial: THREE.MeshStandardMaterial;
-  depthMaterial: THREE.MeshStandardMaterial;
+  depthMaterial: THREE.MeshStandardMaterial | null;
+  invertUniform: { value: number } | null;
   worldCenter: THREE.Vector3;
   normal: THREE.Vector3;
   width: number;
@@ -41,16 +48,113 @@ interface MountedArtwork {
   currentTex: THREE.Texture | null;
 }
 
-const ROOM_W = 9.6;
-const ROOM_D = 7.8;
-const ROOM_H = 4.35;
+interface RoomArchitecturalProfile {
+  roomW: number;
+  roomD: number;
+  roomH: number;
+  hangY: number;
+  sceneBg: string;
+  wallColor: string;
+  wallBaseHex: [number, number, number];
+  ceilingColor: string;
+  floorType: 'terrazzo' | 'basalt' | 'parquet';
+  floorTint: string;
+  floorRoughness: number;
+  baseboardColor: string;
+  trackColor: string;
+  benchTopColor: string;
+  skylightColor: string;
+  coveMode: 'central-skylight' | 'linear-strips' | 'coffered-warm';
+  ambientColor: string;
+  ambientIntensity: number;
+  spotColor: string;
+  wallSpotIntensity: number;
+  artSpotIntensity: number;
+}
+
+const ROOM_PROFILES: Record<ExhibitionRoomId, RoomArchitecturalProfile> = {
+  grafica: {
+    roomW: 10.2,
+    roomD: 8.2,
+    roomH: 4.1,
+    hangY: 2.0,
+    sceneBg: '#101012',
+    wallColor: '#35353a',
+    wallBaseHex: [68, 68, 74],
+    ceilingColor: '#232327',
+    floorType: 'basalt',
+    floorTint: '#26262a',
+    floorRoughness: 0.36,
+    baseboardColor: '#111113',
+    trackColor: '#141416',
+    benchTopColor: '#3a1824',
+    skylightColor: '#f3f2ee',
+    coveMode: 'linear-strips',
+    ambientColor: '#f4f4f8',
+    ambientIntensity: 0.62,
+    spotColor: '#fffaf2',
+    wallSpotIntensity: 24,
+    artSpotIntensity: 12.5,
+  },
+  pittura: {
+    roomW: 10.4,
+    roomD: 8.4,
+    roomH: 4.25,
+    hangY: 2.06,
+    sceneBg: '#161311',
+    wallColor: '#cbc3b5',
+    wallBaseHex: [214, 206, 192],
+    ceilingColor: '#d4cdc0',
+    floorType: 'parquet',
+    floorTint: '#8b6849',
+    floorRoughness: 0.38,
+    baseboardColor: '#3a1824',
+    trackColor: '#1e1b19',
+    benchTopColor: '#3a1824',
+    skylightColor: '#efe7da',
+    coveMode: 'coffered-warm',
+    ambientColor: '#fff6e8',
+    ambientIntensity: 0.42,
+    spotColor: '#fff0dc',
+    wallSpotIntensity: 16,
+    artSpotIntensity: 8.2,
+  },
+  installazione: {
+    roomW: 9.6,
+    roomD: 7.8,
+    roomH: 4.35,
+    hangY: 2.12,
+    sceneBg: '#141413',
+    wallColor: '#d8d4cb',
+    wallBaseHex: [236, 233, 226],
+    ceilingColor: '#cfcbc2',
+    floorType: 'terrazzo',
+    floorTint: '#b5b0a6',
+    floorRoughness: 0.44,
+    baseboardColor: '#1e1d1b',
+    trackColor: '#1b1b1a',
+    benchTopColor: '#231f1b',
+    skylightColor: '#fbf9f4',
+    coveMode: 'central-skylight',
+    ambientColor: '#fffaf0',
+    ambientIntensity: 0.58,
+    spotColor: '#fff4e2',
+    wallSpotIntensity: 22,
+    artSpotIntensity: 9.5,
+  },
+};
+
 const EYE_Y = 1.82;
-const HANG_Y = 2.12;
 const WALL_STANDOFF = 0.095;
 const EXPLORE_FOV = 54;
 const FOCUS_FOV = 44;
 
-function computeArtworkPlacements(artworks: ExhibitionArtwork[]): Map<string, WallPlacement> {
+function computeArtworkPlacements(
+  artworks: ExhibitionArtwork[],
+  roomW: number,
+  roomD: number,
+  hangY: number
+): Map<string, WallPlacement> {
   const byWall: Record<MuseumWallId, ExhibitionArtwork[]> = {
     north: [],
     east: [],
@@ -65,32 +169,34 @@ function computeArtworkPlacements(artworks: ExhibitionArtwork[]): Map<string, Wa
     const count = items.length;
     if (count === 0) return;
 
-    const span = wall === 'north' || wall === 'south' ? ROOM_W - 3.3 : ROOM_D - 3.4;
+    const maxSpan = wall === 'north' || wall === 'south' ? roomW - 3.3 : roomD - 3.4;
+    // When 2 works share a wide wall (e.g. South wall in 9-work rooms), use tight museum spacing so there are no empty gaps
+    const span = count === 2 ? Math.min(maxSpan, 3.8) : maxSpan;
     const step = count > 1 ? span / (count - 1) : 0;
 
     items.forEach((art, idx) => {
       const offset = count > 1 ? -span * 0.5 + idx * step : 0;
       if (wall === 'north') {
         map.set(art.id, {
-          position: new THREE.Vector3(offset, HANG_Y, -ROOM_D * 0.5),
+          position: new THREE.Vector3(offset, hangY, -roomD * 0.5),
           rotationY: 0,
           normal: new THREE.Vector3(0, 0, 1),
         });
       } else if (wall === 'east') {
         map.set(art.id, {
-          position: new THREE.Vector3(ROOM_W * 0.5, HANG_Y, offset),
+          position: new THREE.Vector3(roomW * 0.5, hangY, offset),
           rotationY: -Math.PI * 0.5,
           normal: new THREE.Vector3(-1, 0, 0),
         });
       } else if (wall === 'south') {
         map.set(art.id, {
-          position: new THREE.Vector3(-offset, HANG_Y, ROOM_D * 0.5),
+          position: new THREE.Vector3(-offset, hangY, roomD * 0.5),
           rotationY: Math.PI,
           normal: new THREE.Vector3(0, 0, -1),
         });
       } else {
         map.set(art.id, {
-          position: new THREE.Vector3(-ROOM_W * 0.5, HANG_Y, -offset),
+          position: new THREE.Vector3(-roomW * 0.5, hangY, -offset),
           rotationY: Math.PI * 0.5,
           normal: new THREE.Vector3(1, 0, 0),
         });
@@ -106,35 +212,41 @@ function computeArtworkPlacements(artworks: ExhibitionArtwork[]): Map<string, Wa
   return map;
 }
 
-function createPlasterTextures(): { map: THREE.CanvasTexture; bumpMap: THREE.CanvasTexture } {
+function createPlasterTextures(baseRgb: [number, number, number]): {
+  map: THREE.CanvasTexture;
+  bumpMap: THREE.CanvasTexture;
+} {
   const size = 512;
   const colorCanvas = document.createElement('canvas');
   colorCanvas.width = size;
   colorCanvas.height = size;
   const ctx = colorCanvas.getContext('2d')!;
 
-  ctx.fillStyle = '#ece9e2';
+  const [br, bg, bb] = baseRgb;
+  ctx.fillStyle = `rgb(${br},${bg},${bb})`;
   ctx.fillRect(0, 0, size, size);
 
   const imgData = ctx.getImageData(0, 0, size, size);
   const data = imgData.data;
   for (let i = 0; i < data.length; i += 4) {
-    const grain = (Math.random() - 0.5) * 9;
-    data[i] = Math.min(255, Math.max(0, 236 + grain));
-    data[i + 1] = Math.min(255, Math.max(0, 233 + grain));
-    data[i + 2] = Math.min(255, Math.max(0, 226 + grain));
+    const grain = (Math.random() - 0.5) * 10;
+    data[i] = Math.min(255, Math.max(0, br + grain));
+    data[i + 1] = Math.min(255, Math.max(0, bg + grain));
+    data[i + 2] = Math.min(255, Math.max(0, bb + grain));
     data[i + 3] = 255;
   }
   ctx.putImageData(imgData, 0, 0);
 
-  // Subtle architectural plaster trowel clouds
   for (let i = 0; i < 40; i++) {
     const x = Math.random() * size;
     const y = Math.random() * size;
     const r = 40 + Math.random() * 110;
     const grad = ctx.createRadialGradient(x, y, 4, x, y, r);
-    grad.addColorStop(0, i % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(195,190,180,0.035)');
-    grad.addColorStop(1, 'rgba(236,233,226,0)');
+    grad.addColorStop(
+      0,
+      i % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.04)'
+    );
+    grad.addColorStop(1, 'rgba(128,128,128,0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
   }
@@ -153,7 +265,7 @@ function createPlasterTextures(): { map: THREE.CanvasTexture; bumpMap: THREE.Can
   return { map, bumpMap };
 }
 
-function createFloorTextures(): {
+function createFloorTextures(kind: 'terrazzo' | 'basalt' | 'parquet'): {
   map: THREE.CanvasTexture;
   roughnessMap: THREE.CanvasTexture;
 } {
@@ -163,75 +275,164 @@ function createFloorTextures(): {
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#c9c5bc';
-  ctx.fillRect(0, 0, size, size);
-
-  const imgData = ctx.getImageData(0, 0, size, size);
-  const data = imgData.data;
-  for (let i = 0; i < data.length; i += 4) {
-    const n = (Math.random() - 0.5) * 16;
-    data[i] = Math.min(255, Math.max(0, 200 + n));
-    data[i + 1] = Math.min(255, Math.max(0, 196 + n));
-    data[i + 2] = Math.min(255, Math.max(0, 188 + n));
-    data[i + 3] = 255;
-  }
-  ctx.putImageData(imgData, 0, 0);
-
-  // Subtle architectural concrete expansion joints
-  ctx.strokeStyle = 'rgba(90, 86, 78, 0.16)';
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(1, 1, size - 2, size - 2);
-
-  // Micro terrazzo mineral flecks
-  for (let i = 0; i < 650; i++) {
-    const x = Math.random() * size;
-    const y = Math.random() * size;
-    const r = 0.6 + Math.random() * 1.4;
-    ctx.fillStyle =
-      i % 3 === 0 ? 'rgba(255,255,255,0.16)' : 'rgba(110,106,98,0.14)';
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  const map = new THREE.CanvasTexture(canvas);
-  map.wrapS = THREE.RepeatWrapping;
-  map.wrapT = THREE.RepeatWrapping;
-  map.repeat.set(7, 6);
-  map.colorSpace = THREE.SRGBColorSpace;
-
   const roughCanvas = document.createElement('canvas');
   roughCanvas.width = size;
   roughCanvas.height = size;
   const rctx = roughCanvas.getContext('2d')!;
-  rctx.fillStyle = '#787878';
-  rctx.fillRect(0, 0, size, size);
-  for (let i = 0; i < 60; i++) {
+
+  if (kind === 'parquet') {
+    // Warm architectural walnut/oak museum wood plank parquet
+    ctx.fillStyle = '#7e5d41';
+    ctx.fillRect(0, 0, size, size);
+
+    const plankRows = 8;
+    const plankH = size / plankRows;
+    for (let row = 0; row < plankRows; row++) {
+      const y = row * plankH;
+      const cols = 3;
+      const plankW = size / cols;
+      const rowShift = (row % 2) * (plankW * 0.5);
+
+      for (let c = -1; c <= cols; c++) {
+        const x = c * plankW + rowShift;
+        const tone = (Math.random() - 0.5) * 18;
+        const r = Math.min(255, Math.max(0, 128 + tone));
+        const g = Math.min(255, Math.max(0, 94 + tone * 0.78));
+        const b = Math.min(255, Math.max(0, 65 + tone * 0.55));
+        ctx.fillStyle = `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
+        ctx.fillRect(x, y, plankW, plankH);
+
+        // Fine horizontal wood grain fibers
+        for (let f = 0; f < 22; f++) {
+          const fy = y + Math.random() * plankH;
+          ctx.strokeStyle =
+            f % 2 === 0 ? 'rgba(42,26,14,0.13)' : 'rgba(220,185,145,0.08)';
+          ctx.lineWidth = 0.8 + Math.random() * 1.2;
+          ctx.beginPath();
+          ctx.moveTo(x, fy);
+          ctx.lineTo(x + plankW, fy + (Math.random() - 0.5) * 2.5);
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = 'rgba(28, 18, 10, 0.34)';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(x, y, plankW, plankH);
+      }
+    }
+
+    rctx.fillStyle = '#686868';
+    rctx.fillRect(0, 0, size, size);
+    for (let row = 0; row < plankRows; row++) {
+      rctx.fillStyle = row % 2 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
+      rctx.fillRect(0, row * plankH, size, plankH);
+    }
+  } else if (kind === 'basalt') {
+    // Dark honed architectural basalt slabs for the Grafica print cabinet
+    ctx.fillStyle = '#252529';
+    ctx.fillRect(0, 0, size, size);
+
+    const imgData = ctx.getImageData(0, 0, size, size);
+    const data = imgData.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const n = (Math.random() - 0.5) * 14;
+      data[i] = Math.min(255, Math.max(0, 38 + n));
+      data[i + 1] = Math.min(255, Math.max(0, 38 + n));
+      data[i + 2] = Math.min(255, Math.max(0, 42 + n));
+      data[i + 3] = 255;
+    }
+    ctx.putImageData(imgData, 0, 0);
+
+    ctx.strokeStyle = 'rgba(10, 10, 12, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, size - 2, size - 2);
+    ctx.beginPath();
+    ctx.moveTo(size * 0.5, 0);
+    ctx.lineTo(size * 0.5, size);
+    ctx.moveTo(0, size * 0.5);
+    ctx.lineTo(size, size * 0.5);
+    ctx.stroke();
+
+    rctx.fillStyle = '#5f5f5f';
+    rctx.fillRect(0, 0, size, size);
+  } else {
+    // Venetian honed micro-cement / terrazzo floor for the Installations hall
+    ctx.fillStyle = '#c9c5bc';
+    ctx.fillRect(0, 0, size, size);
+
+    const imgData = ctx.getImageData(0, 0, size, size);
+    const data = imgData.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const n = (Math.random() - 0.5) * 16;
+      data[i] = Math.min(255, Math.max(0, 200 + n));
+      data[i + 1] = Math.min(255, Math.max(0, 196 + n));
+      data[i + 2] = Math.min(255, Math.max(0, 188 + n));
+      data[i + 3] = 255;
+    }
+    ctx.putImageData(imgData, 0, 0);
+
+    ctx.strokeStyle = 'rgba(90, 86, 78, 0.16)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(1, 1, size - 2, size - 2);
+
+    for (let i = 0; i < 650; i++) {
+      const x = Math.random() * size;
+      const y = Math.random() * size;
+      const r = 0.6 + Math.random() * 1.4;
+      ctx.fillStyle =
+        i % 3 === 0 ? 'rgba(255,255,255,0.16)' : 'rgba(110,106,98,0.14)';
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    rctx.fillStyle = '#787878';
+    rctx.fillRect(0, 0, size, size);
+  }
+
+  for (let i = 0; i < 50; i++) {
     const x = Math.random() * size;
     const y = Math.random() * size;
     const r = 30 + Math.random() * 90;
     const g = rctx.createRadialGradient(x, y, 2, x, y, r);
-    g.addColorStop(0, i % 2 === 0 ? 'rgba(170,170,170,0.18)' : 'rgba(70,70,70,0.18)');
+    g.addColorStop(0, i % 2 === 0 ? 'rgba(170,170,170,0.18)' : 'rgba(65,65,65,0.18)');
     g.addColorStop(1, 'rgba(120,120,120,0)');
     rctx.fillStyle = g;
     rctx.fillRect(0, 0, size, size);
   }
 
+  const repeatX = kind === 'parquet' ? 5 : 7;
+  const repeatY = kind === 'parquet' ? 4 : 6;
+
+  const map = new THREE.CanvasTexture(canvas);
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(repeatX, repeatY);
+  map.colorSpace = THREE.SRGBColorSpace;
+
   const roughnessMap = new THREE.CanvasTexture(roughCanvas);
   roughnessMap.wrapS = THREE.RepeatWrapping;
   roughnessMap.wrapT = THREE.RepeatWrapping;
-  roughnessMap.repeat.set(7, 6);
+  roughnessMap.repeat.set(repeatX, repeatY);
 
   return { map, roughnessMap };
 }
 
 export function Exhibition360Modal({
-  theme,
+  roomId,
+  invertGrafica = false,
+  onToggleInvertGrafica,
+  onSwitchRoom,
   onClose,
 }: Exhibition360ModalProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const [rotationSeed, setRotationSeed] = useState(0);
 
-  const artworks = KVEE_SITE.exhibition360.artworks;
+  const roomMeta = EXHIBITION_ROOMS[roomId];
+  const artworks = useMemo(
+    () => buildExhibitionRoomArtworks(roomId),
+    [roomId, rotationSeed]
+  );
+
   const [galleryState, setGalleryState] = useState<GalleryState>('explore');
   const [loadedCount, setLoadedCount] = useState(0);
   const [hoveredArtwork, setHoveredArtwork] = useState<ExhibitionArtwork | null>(null);
@@ -239,19 +440,14 @@ export function Exhibition360Modal({
 
   const galleryStateRef = useRef<GalleryState>('explore');
   const focusedArtworkRef = useRef<ExhibitionArtwork | null>(null);
-  const themeRef = useRef<ThemeMode>(theme);
+  const invertUniformsRef = useRef<{ value: number }[]>([]);
+  const invertGraficaRef = useRef<boolean>(invertGrafica);
 
-  // Camera controller bridge exposed to React UI buttons & keyboard
   const controllerRef = useRef<{
     focusArtwork: (artwork: ExhibitionArtwork) => void;
     returnToExplore: () => void;
     nudgeYaw: (deltaRad: number) => void;
   } | null>(null);
-
-  const wallMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
-  const ceilingMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
-  const floorMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
-  const ambientLightRef = useRef<THREE.AmbientLight | null>(null);
 
   useEffect(() => {
     galleryStateRef.current = galleryState;
@@ -261,22 +457,27 @@ export function Exhibition360Modal({
     focusedArtworkRef.current = focusedArtwork;
   }, [focusedArtwork]);
 
-  // Subtle architectural lighting shift synced with Dark/Light site theme
+  // Real-time GPU polarity inversion for the Grafica 3D room (no texture reload!)
   useEffect(() => {
-    themeRef.current = theme;
-    if (wallMatRef.current) {
-      wallMatRef.current.color.set(theme === 'dark' ? '#d8d4cb' : '#efede7');
-    }
-    if (ceilingMatRef.current) {
-      ceilingMatRef.current.color.set(theme === 'dark' ? '#cfcbc2' : '#f3f1ec');
-    }
-    if (floorMatRef.current) {
-      floorMatRef.current.color.set(theme === 'dark' ? '#b5b0a6' : '#ccc8bf');
-    }
-    if (ambientLightRef.current) {
-      ambientLightRef.current.intensity = theme === 'dark' ? 0.58 : 0.78;
-    }
-  }, [theme]);
+    invertGraficaRef.current = invertGrafica;
+    const val = roomId === 'grafica' && invertGrafica ? 1 : 0;
+    invertUniformsRef.current.forEach((u) => {
+      u.value = val;
+    });
+  }, [invertGrafica, roomId]);
+
+  // Reset state cleanly whenever roomId or random rotation seed changes
+  useEffect(() => {
+    setGalleryState('explore');
+    setFocusedArtwork(null);
+    setHoveredArtwork(null);
+    setLoadedCount(0);
+  }, [roomId, rotationSeed]);
+
+  const handleReshuffleRandom = useCallback(() => {
+    kveeAudio.playSectionClick();
+    setRotationSeed((prev) => prev + 1);
+  }, []);
 
   const handleFocusArtwork = useCallback((art: ExhibitionArtwork) => {
     kveeAudio.playSectionClick();
@@ -319,7 +520,6 @@ export function Exhibition360Modal({
     [artworks, handleFocusArtwork]
   );
 
-  // Global keyboard shortcuts for States 1 & 2 (State 3 captures Escape internally)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (galleryStateRef.current === 'inspect') return;
@@ -355,11 +555,14 @@ export function Exhibition360Modal({
     let disposed = false;
     let rafId = 0;
 
+    const profile = ROOM_PROFILES[roomId];
+    const { roomW: ROOM_W, roomD: ROOM_D, roomH: ROOM_H, hangY: HANG_Y } = profile;
+
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#141413');
+    scene.background = new THREE.Color(profile.sceneBg);
 
     const camera = new THREE.PerspectiveCamera(EXPLORE_FOV, width / height, 0.08, 60);
     camera.position.set(0, EYE_Y, 0.35);
@@ -373,7 +576,8 @@ export function Exhibition360Modal({
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.04;
+    renderer.toneMappingExposure =
+      roomId === 'grafica' ? 1.08 : roomId === 'pittura' ? 0.9 : 1.04;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
@@ -381,51 +585,75 @@ export function Exhibition360Modal({
     const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
 
     // --- Architectural Materials ---
-    const plaster = createPlasterTextures();
-    const floorTex = createFloorTextures();
+    const plaster = createPlasterTextures(profile.wallBaseHex);
+    const floorTex = createFloorTextures(profile.floorType);
 
     const wallMat = new THREE.MeshStandardMaterial({
-      color: themeRef.current === 'dark' ? '#d8d4cb' : '#efede7',
+      color: profile.wallColor,
       map: plaster.map,
       bumpMap: plaster.bumpMap,
       bumpScale: 0.012,
       roughness: 0.92,
       metalness: 0.0,
     });
-    wallMatRef.current = wallMat;
 
     const ceilingMat = new THREE.MeshStandardMaterial({
-      color: themeRef.current === 'dark' ? '#cfcbc2' : '#f3f1ec',
-      roughness: 0.96,
+      color: profile.ceilingColor,
+      roughness: 0.95,
       metalness: 0.0,
     });
-    ceilingMatRef.current = ceilingMat;
 
     const floorMat = new THREE.MeshStandardMaterial({
-      color: themeRef.current === 'dark' ? '#b5b0a6' : '#ccc8bf',
+      color: profile.floorTint,
       map: floorTex.map,
       roughnessMap: floorTex.roughnessMap,
-      roughness: 0.44,
-      metalness: 0.08,
+      roughness: profile.floorRoughness,
+      metalness: profile.floorType === 'basalt' ? 0.12 : 0.06,
     });
-    floorMatRef.current = floorMat;
 
     const baseboardMat = new THREE.MeshStandardMaterial({
-      color: '#1e1d1b',
-      roughness: 0.65,
-      metalness: 0.15,
+      color: profile.baseboardColor,
+      roughness: 0.62,
+      metalness: 0.14,
     });
 
     const trackMat = new THREE.MeshStandardMaterial({
-      color: '#1b1b1a',
-      roughness: 0.4,
+      color: profile.trackColor,
+      roughness: 0.38,
       metalness: 0.72,
     });
 
-    const benchWoodMat = new THREE.MeshStandardMaterial({
-      color: '#231f1b',
-      roughness: 0.55,
-      metalness: 0.08,
+    const benchTopMat = new THREE.MeshStandardMaterial({
+      color: profile.benchTopColor,
+      roughness: 0.52,
+      metalness: 0.06,
+    });
+
+    // Materials for 3D frames (Grafica passepartout + black box frame, Pittura floater frame + linen canvas)
+    const graphicFrameMat = new THREE.MeshStandardMaterial({
+      color: '#111113',
+      roughness: 0.42,
+      metalness: 0.25,
+    });
+    const passepartoutMat = new THREE.MeshStandardMaterial({
+      color: '#f2efe9',
+      roughness: 0.92,
+      metalness: 0.0,
+    });
+    const passepartoutBevelMat = new THREE.MeshStandardMaterial({
+      color: '#d6d1c7',
+      roughness: 0.88,
+      metalness: 0.0,
+    });
+    const floaterFrameMat = new THREE.MeshStandardMaterial({
+      color: '#221b17',
+      roughness: 0.48,
+      metalness: 0.18,
+    });
+    const canvasEdgeMat = new THREE.MeshStandardMaterial({
+      color: '#e6dfd3',
+      roughness: 0.88,
+      metalness: 0.0,
     });
 
     const disposables: (THREE.BufferGeometry | THREE.Material | THREE.Texture)[] = [
@@ -438,7 +666,12 @@ export function Exhibition360Modal({
       floorMat,
       baseboardMat,
       trackMat,
-      benchWoodMat,
+      benchTopMat,
+      graphicFrameMat,
+      passepartoutMat,
+      passepartoutBevelMat,
+      floaterFrameMat,
+      canvasEdgeMat,
     ];
 
     const addGeo = <T extends THREE.BufferGeometry>(g: T): T => {
@@ -447,35 +680,73 @@ export function Exhibition360Modal({
     };
 
     // --- Room Architecture ---
-    // Floor
     const floorMesh = new THREE.Mesh(addGeo(new THREE.PlaneGeometry(ROOM_W, ROOM_D)), floorMat);
     floorMesh.rotation.x = -Math.PI * 0.5;
     floorMesh.receiveShadow = true;
     scene.add(floorMesh);
 
-    // Ceiling
     const ceilingMesh = new THREE.Mesh(addGeo(new THREE.PlaneGeometry(ROOM_W, ROOM_D)), ceilingMat);
     ceilingMesh.rotation.x = Math.PI * 0.5;
     ceilingMesh.position.y = ROOM_H;
     scene.add(ceilingMesh);
 
-    // Recessed Skylight Cove (architectural soft luminous panel on ceiling)
-    const skylightMat = new THREE.MeshBasicMaterial({ color: '#fbf9f4' });
+    // Distinct Ceiling Skylight / Light Coves per Environment
+    const skylightMat = new THREE.MeshBasicMaterial({ color: profile.skylightColor });
     disposables.push(skylightMat);
-    const skylightFrame = new THREE.Mesh(
-      addGeo(new THREE.BoxGeometry(5.2, 0.12, 3.8)),
-      baseboardMat
-    );
-    skylightFrame.position.set(0, ROOM_H - 0.04, 0);
-    scene.add(skylightFrame);
 
-    const skylightPanel = new THREE.Mesh(
-      addGeo(new THREE.PlaneGeometry(4.8, 3.4)),
-      skylightMat
-    );
-    skylightPanel.rotation.x = Math.PI * 0.5;
-    skylightPanel.position.set(0, ROOM_H - 0.105, 0);
-    scene.add(skylightPanel);
+    if (profile.coveMode === 'linear-strips') {
+      // Twin architectural linear light strips in the Grafica dark-slate cabinet
+      [-1.75, 1.75].forEach((cz) => {
+        const stripHousing = new THREE.Mesh(
+          addGeo(new THREE.BoxGeometry(ROOM_W - 2.8, 0.09, 0.32)),
+          trackMat
+        );
+        stripHousing.position.set(0, ROOM_H - 0.035, cz);
+        scene.add(stripHousing);
+
+        const stripLight = new THREE.Mesh(
+          addGeo(new THREE.PlaneGeometry(ROOM_W - 2.9, 0.22)),
+          skylightMat
+        );
+        stripLight.rotation.x = Math.PI * 0.5;
+        stripLight.position.set(0, ROOM_H - 0.085, cz);
+        scene.add(stripLight);
+      });
+    } else if (profile.coveMode === 'coffered-warm') {
+      // Coffered dual skylight bays with warm bordeaux trim for the Pinacoteca
+      [-1.95, 1.95].forEach((cx) => {
+        const bayFrame = new THREE.Mesh(
+          addGeo(new THREE.BoxGeometry(2.9, 0.14, 4.4)),
+          baseboardMat
+        );
+        bayFrame.position.set(cx, ROOM_H - 0.05, 0);
+        scene.add(bayFrame);
+
+        const bayPanel = new THREE.Mesh(
+          addGeo(new THREE.PlaneGeometry(2.6, 4.1)),
+          skylightMat
+        );
+        bayPanel.rotation.x = Math.PI * 0.5;
+        bayPanel.position.set(cx, ROOM_H - 0.125, 0);
+        scene.add(bayPanel);
+      });
+    } else {
+      // Monumental central skylight for the Installations hall
+      const skylightFrame = new THREE.Mesh(
+        addGeo(new THREE.BoxGeometry(5.2, 0.12, 3.8)),
+        baseboardMat
+      );
+      skylightFrame.position.set(0, ROOM_H - 0.04, 0);
+      scene.add(skylightFrame);
+
+      const skylightPanel = new THREE.Mesh(
+        addGeo(new THREE.PlaneGeometry(4.8, 3.4)),
+        skylightMat
+      );
+      skylightPanel.rotation.x = Math.PI * 0.5;
+      skylightPanel.position.set(0, ROOM_H - 0.105, 0);
+      scene.add(skylightPanel);
+    }
 
     // 4 Walls
     const northWall = new THREE.Mesh(addGeo(new THREE.PlaneGeometry(ROOM_W, ROOM_H)), wallMat);
@@ -501,9 +772,9 @@ export function Exhibition360Modal({
     westWall.receiveShadow = true;
     scene.add(westWall);
 
-    // Architectural Baseboard (Zoccolino) along all 4 walls
-    const bbH = 0.13;
-    const bbD = 0.025;
+    // Architectural Baseboard (Zoccolino)
+    const bbH = roomId === 'pittura' ? 0.16 : 0.13;
+    const bbD = 0.028;
     const bbNSGeo = addGeo(new THREE.BoxGeometry(ROOM_W, bbH, bbD));
     const bbEWGeo = addGeo(new THREE.BoxGeometry(bbD, bbH, ROOM_D));
 
@@ -525,7 +796,7 @@ export function Exhibition360Modal({
 
     // Suspended Gallery Lighting Track Rails
     const trackY = ROOM_H - 0.22;
-    const trackInset = 1.35;
+    const trackInset = 1.38;
     const trackNSGeo = addGeo(new THREE.BoxGeometry(ROOM_W - trackInset * 2, 0.04, 0.05));
     const trackEWGeo = addGeo(new THREE.BoxGeometry(0.05, 0.04, ROOM_D - trackInset * 2));
 
@@ -545,58 +816,65 @@ export function Exhibition360Modal({
     trackW.position.set(-ROOM_W * 0.5 + trackInset, trackY, 0);
     scene.add(trackW);
 
-    // Minimalist Central Museum Bench (adds architectural scale without blocking sightlines)
+    // Minimalist Central Museum Bench
     const benchGroup = new THREE.Group();
+    const benchW = roomId === 'pittura' ? 2.15 : 1.75;
     const benchTop = new THREE.Mesh(
-      addGeo(new THREE.BoxGeometry(1.75, 0.08, 0.54)),
-      benchWoodMat
+      addGeo(new THREE.BoxGeometry(benchW, 0.09, 0.56)),
+      benchTopMat
     );
-    benchTop.position.y = 0.42;
+    benchTop.position.y = 0.43;
     benchTop.castShadow = true;
     benchTop.receiveShadow = true;
     benchGroup.add(benchTop);
 
     const legGeo = addGeo(new THREE.BoxGeometry(0.07, 0.38, 0.48));
-    const legL = new THREE.Mesh(legGeo, trackMat);
-    legL.position.set(-0.68, 0.19, 0);
-    legL.castShadow = true;
-    legL.receiveShadow = true;
-    benchGroup.add(legL);
-
-    const legR = new THREE.Mesh(legGeo, trackMat);
-    legR.position.set(0.68, 0.19, 0);
-    legR.castShadow = true;
-    legR.receiveShadow = true;
-    benchGroup.add(legR);
+    [-benchW * 0.38, benchW * 0.38].forEach((lx) => {
+      const leg = new THREE.Mesh(legGeo, trackMat);
+      leg.position.set(lx, 0.19, 0);
+      leg.castShadow = true;
+      leg.receiveShadow = true;
+      benchGroup.add(leg);
+    });
     scene.add(benchGroup);
 
     // --- Gallery Lighting ---
     const ambientLight = new THREE.AmbientLight(
-      '#fffaf0',
-      themeRef.current === 'dark' ? 0.58 : 0.78
+      profile.ambientColor,
+      profile.ambientIntensity
     );
-    ambientLightRef.current = ambientLight;
     scene.add(ambientLight);
 
-    const hemiLight = new THREE.HemisphereLight('#ffffff', '#8f8a80', 0.48);
+    const hemiLight = new THREE.HemisphereLight('#ffffff', '#7a756c', 0.46);
     hemiLight.position.set(0, ROOM_H, 0);
     scene.add(hemiLight);
 
-    // Soft skylight fill from center ceiling
-    const skylightFill = new THREE.PointLight('#fffdf8', 6.5, 18, 1.5);
+    const skylightFill = new THREE.PointLight(
+      '#fffdf8',
+      roomId === 'pittura' ? 4.0 : 6.2,
+      18,
+      1.5
+    );
     skylightFill.position.set(0, ROOM_H - 0.45, 0);
     scene.add(skylightFill);
 
-    // 4 Wall-level Shadow-Casting Architectural Spotlights (1 per wall = 60fps + real shadows for all 9 artworks)
+    // 4 Wall-level Shadow-Casting Spotlights
     const wallShadowSpots: { pos: [number, number, number]; target: [number, number, number] }[] = [
-      { pos: [0, trackY - 0.08, -ROOM_D * 0.5 + 2.4], target: [0, HANG_Y - 0.1, -ROOM_D * 0.5] },
-      { pos: [ROOM_W * 0.5 - 2.4, trackY - 0.08, 0], target: [ROOM_W * 0.5, HANG_Y - 0.1, 0] },
-      { pos: [0, trackY - 0.08, ROOM_D * 0.5 - 2.4], target: [0, HANG_Y - 0.1, ROOM_D * 0.5] },
-      { pos: [-ROOM_W * 0.5 + 2.4, trackY - 0.08, 0], target: [-ROOM_W * 0.5, HANG_Y - 0.1, 0] },
+      { pos: [0, trackY - 0.08, -ROOM_D * 0.5 + 2.45], target: [0, HANG_Y - 0.1, -ROOM_D * 0.5] },
+      { pos: [ROOM_W * 0.5 - 2.45, trackY - 0.08, 0], target: [ROOM_W * 0.5, HANG_Y - 0.1, 0] },
+      { pos: [0, trackY - 0.08, ROOM_D * 0.5 - 2.45], target: [0, HANG_Y - 0.1, ROOM_D * 0.5] },
+      { pos: [-ROOM_W * 0.5 + 2.45, trackY - 0.08, 0], target: [-ROOM_W * 0.5, HANG_Y - 0.1, 0] },
     ];
 
     wallShadowSpots.forEach(({ pos, target }) => {
-      const sLight = new THREE.SpotLight('#fff6e8', 22, 16, Math.PI * 0.42, 0.65, 1.45);
+      const sLight = new THREE.SpotLight(
+        profile.spotColor,
+        profile.wallSpotIntensity,
+        16,
+        Math.PI * 0.44,
+        0.65,
+        1.45
+      );
       sLight.position.set(...pos);
       sLight.target.position.set(...target);
       sLight.castShadow = true;
@@ -604,22 +882,24 @@ export function Exhibition360Modal({
       sLight.shadow.bias = -0.0005;
       sLight.shadow.normalBias = 0.018;
       sLight.shadow.camera.near = 0.8;
-      sLight.shadow.camera.far = 11;
+      sLight.shadow.camera.far = 12;
       scene.add(sLight);
       scene.add(sLight.target);
     });
 
-    // --- Mount all 9 Artworks on the 4 Walls ---
-    const placements = computeArtworkPlacements(artworks);
+    // --- Mount All Artworks with Medium-Specific 3D Physical Framing ---
+    const placements = computeArtworkPlacements(artworks, ROOM_W, ROOM_D, HANG_Y);
     const mountedArtworks: MountedArtwork[] = [];
     const hitMeshes: THREE.Mesh[] = [];
+    const localInvertUniforms: { value: number }[] = [];
+    invertUniformsRef.current = localInvertUniforms;
     const textureLoader = new THREE.TextureLoader();
 
     const spotHousingGeo = addGeo(new THREE.CylinderGeometry(0.055, 0.068, 0.19, 16));
     const pinGeo = addGeo(new THREE.CylinderGeometry(0.012, 0.012, WALL_STANDOFF, 10));
-    const plaqueGeo = addGeo(new THREE.BoxGeometry(0.24, 0.14, 0.008));
+    const plaqueGeo = addGeo(new THREE.BoxGeometry(0.22, 0.13, 0.008));
     const plaqueMat = new THREE.MeshStandardMaterial({
-      color: '#f4f4f0',
+      color: roomId === 'grafica' ? '#e8e6e0' : '#f4f4f0',
       roughness: 0.7,
       metalness: 0.0,
     });
@@ -649,21 +929,25 @@ export function Exhibition360Modal({
 
       m.frontMaterial.map = tex;
       m.frontMaterial.needsUpdate = true;
-      m.depthMaterial.map = tex;
-      m.depthMaterial.needsUpdate = true;
 
-      const prevDepth = m.frontMesh.customDepthMaterial;
-      const customDepth = new THREE.MeshDepthMaterial({
-        depthPacking: THREE.RGBADepthPacking,
-        map: tex,
-        alphaTest: 0.16,
-      });
-      disposables.push(customDepth);
-      m.frontMesh.customDepthMaterial = customDepth;
+      if (m.depthMaterial) {
+        m.depthMaterial.map = tex;
+        m.depthMaterial.needsUpdate = true;
 
-      if (prevDepth && prevDepth instanceof THREE.Material) {
-        prevDepth.dispose();
+        const prevDepth = m.frontMesh.customDepthMaterial;
+        const customDepth = new THREE.MeshDepthMaterial({
+          depthPacking: THREE.RGBADepthPacking,
+          map: tex,
+          alphaTest: 0.16,
+        });
+        disposables.push(customDepth);
+        m.frontMesh.customDepthMaterial = customDepth;
+
+        if (prevDepth && prevDepth instanceof THREE.Material) {
+          prevDepth.dispose();
+        }
       }
+
       if (prevTex && prevTex !== tex) {
         prevTex.dispose();
       }
@@ -693,7 +977,7 @@ export function Exhibition360Modal({
       mountedArtworks.forEach((m, idx) => {
         const timerId = window.setTimeout(() => {
           upgradeArtworkToHd(m);
-        }, 220 + idx * 180);
+        }, 200 + idx * 170);
         bgTimers.push(timerId);
       });
     };
@@ -702,6 +986,7 @@ export function Exhibition360Modal({
       const placement = placements.get(art.id);
       if (!placement) return;
 
+      const framing = art.framingMode ?? 'sculptural-cutout';
       const aspect = art.naturalWidth / Math.max(art.naturalHeight, 1);
       const artH = art.displayHeightMeters;
       const artW = artH * aspect;
@@ -712,67 +997,217 @@ export function Exhibition360Modal({
       scene.add(group);
 
       const planeGeo = addGeo(new THREE.PlaneGeometry(artW, artH));
+      let frontMaterial: THREE.MeshStandardMaterial;
+      let frontMesh: THREE.Mesh;
+      let depthMaterial: THREE.MeshStandardMaterial | null = null;
+      let invertUniform: { value: number } | null = null;
+      let totalOuterW = artW;
+      let totalOuterH = artH;
+      let frontZ = WALL_STANDOFF;
 
-      // Front artwork plane material
-      const frontMaterial = new THREE.MeshStandardMaterial({
-        color: '#ffffff',
-        transparent: true,
-        alphaTest: 0.06,
-        roughness: 0.56,
-        metalness: 0.12,
-        side: THREE.DoubleSide,
-      });
-      disposables.push(frontMaterial);
+      if (framing === 'graphic-passepartout') {
+        // 3D Matte-Black Box Frame + Recessed Warm Ivory Archival Passepartout
+        const matPad = 0.085;
+        const frameThick = 0.032;
+        const frameDepth = 0.062;
+        const matW = artW + matPad * 2;
+        const matH = artH + matPad * 2;
+        totalOuterW = matW + frameThick * 2;
+        totalOuterH = matH + frameThick * 2;
 
-      const frontMesh = new THREE.Mesh(planeGeo, frontMaterial);
-      frontMesh.position.z = WALL_STANDOFF;
-      frontMesh.castShadow = true;
-      frontMesh.receiveShadow = false;
-      group.add(frontMesh);
+        // Backing board
+        const backMesh = new THREE.Mesh(
+          addGeo(new THREE.BoxGeometry(matW, matH, 0.034)),
+          passepartoutMat
+        );
+        backMesh.position.z = 0.017;
+        backMesh.castShadow = true;
+        backMesh.receiveShadow = true;
+        group.add(backMesh);
 
-      // 4 micro-stepped depth slices behind front plane so open sculptural frames have real 3D thickness
-      const depthMaterial = new THREE.MeshStandardMaterial({
-        color: '#2c2925',
-        transparent: true,
-        alphaTest: 0.22,
-        roughness: 0.85,
-        metalness: 0.1,
-        side: THREE.DoubleSide,
-      });
-      disposables.push(depthMaterial);
+        // Inner window bevel outline
+        const bevelMesh = new THREE.Mesh(
+          addGeo(new THREE.PlaneGeometry(artW + 0.014, artH + 0.014)),
+          passepartoutBevelMat
+        );
+        bevelMesh.position.z = 0.0355;
+        group.add(bevelMesh);
 
-      const sliceOffsets = [0.082, 0.068, 0.054, 0.04];
-      sliceOffsets.forEach((zOff) => {
-        const slice = new THREE.Mesh(planeGeo, depthMaterial);
-        slice.position.z = zOff;
-        group.add(slice);
-      });
+        // 4 Physical 3D Black Box-Frame Bars
+        const topBarGeo = addGeo(new THREE.BoxGeometry(totalOuterW, frameThick, frameDepth));
+        const sideBarGeo = addGeo(new THREE.BoxGeometry(frameThick, matH, frameDepth));
 
-      // Subtle dark steel wall standoff pins (top-left & top-right)
-      [-artW * 0.28, artW * 0.28].forEach((px) => {
-        const pin = new THREE.Mesh(pinGeo, trackMat);
-        pin.rotation.x = Math.PI * 0.5;
-        pin.position.set(px, artH * 0.34, WALL_STANDOFF * 0.5);
-        group.add(pin);
-      });
+        const fTop = new THREE.Mesh(topBarGeo, graphicFrameMat);
+        fTop.position.set(0, (matH + frameThick) * 0.5, frameDepth * 0.5);
+        fTop.castShadow = true;
+        group.add(fTop);
 
-      // Physical wall museum plaque positioned discretely to the lower-right of the artwork
+        const fBot = new THREE.Mesh(topBarGeo, graphicFrameMat);
+        fBot.position.set(0, -(matH + frameThick) * 0.5, frameDepth * 0.5);
+        fBot.castShadow = true;
+        group.add(fBot);
+
+        const fLeft = new THREE.Mesh(sideBarGeo, graphicFrameMat);
+        fLeft.position.set(-(matW + frameThick) * 0.5, 0, frameDepth * 0.5);
+        fLeft.castShadow = true;
+        group.add(fLeft);
+
+        const fRight = new THREE.Mesh(sideBarGeo, graphicFrameMat);
+        fRight.position.set((matW + frameThick) * 0.5, 0, frameDepth * 0.5);
+        fRight.castShadow = true;
+        group.add(fRight);
+
+        invertUniform = { value: invertGraficaRef.current ? 1 : 0 };
+        localInvertUniforms.push(invertUniform);
+        const uRef = invertUniform;
+
+        frontMaterial = new THREE.MeshStandardMaterial({
+          color: '#ffffff',
+          roughness: 0.78,
+          metalness: 0.02,
+        });
+        frontMaterial.onBeforeCompile = (shader) => {
+          shader.uniforms.uInvert = uRef;
+          shader.fragmentShader =
+            'uniform float uInvert;\n' +
+            shader.fragmentShader.replace(
+              '#include <map_fragment>',
+              `#include <map_fragment>
+              if (uInvert > 0.5) {
+                diffuseColor.rgb = vec3(1.0) - diffuseColor.rgb;
+              }`
+            );
+        };
+        disposables.push(frontMaterial);
+
+        frontZ = 0.038;
+        frontMesh = new THREE.Mesh(planeGeo, frontMaterial);
+        frontMesh.position.z = frontZ;
+        group.add(frontMesh);
+      } else if (framing === 'painting-floater') {
+        // 3D Deep Stretcher Canvas + Shadow-Gap Floater Frame (Cassetta Americana)
+        const canvasDepth = 0.054;
+        const floatGap = 0.016;
+        const frameThick = 0.028;
+        const frameDepth = 0.074;
+        const innerW = artW + floatGap * 2;
+        const innerH = artH + floatGap * 2;
+        totalOuterW = innerW + frameThick * 2;
+        totalOuterH = innerH + frameThick * 2;
+
+        // Dark recessed shadow-gap backplate
+        const shadowPlate = new THREE.Mesh(
+          addGeo(new THREE.BoxGeometry(innerW, innerH, 0.014)),
+          trackMat
+        );
+        shadowPlate.position.z = 0.007;
+        group.add(shadowPlate);
+
+        // Deep 3D linen stretcher block
+        const stretcher = new THREE.Mesh(
+          addGeo(new THREE.BoxGeometry(artW, artH, canvasDepth)),
+          canvasEdgeMat
+        );
+        stretcher.position.z = 0.01 + canvasDepth * 0.5;
+        stretcher.castShadow = true;
+        stretcher.receiveShadow = true;
+        group.add(stretcher);
+
+        // 4 Outer Floater Frame Bars
+        const topBarGeo = addGeo(new THREE.BoxGeometry(totalOuterW, frameThick, frameDepth));
+        const sideBarGeo = addGeo(new THREE.BoxGeometry(frameThick, innerH, frameDepth));
+
+        const fTop = new THREE.Mesh(topBarGeo, floaterFrameMat);
+        fTop.position.set(0, (innerH + frameThick) * 0.5, frameDepth * 0.5);
+        fTop.castShadow = true;
+        group.add(fTop);
+
+        const fBot = new THREE.Mesh(topBarGeo, floaterFrameMat);
+        fBot.position.set(0, -(innerH + frameThick) * 0.5, frameDepth * 0.5);
+        fBot.castShadow = true;
+        group.add(fBot);
+
+        const fLeft = new THREE.Mesh(sideBarGeo, floaterFrameMat);
+        fLeft.position.set(-(innerW + frameThick) * 0.5, 0, frameDepth * 0.5);
+        fLeft.castShadow = true;
+        group.add(fLeft);
+
+        const fRight = new THREE.Mesh(sideBarGeo, floaterFrameMat);
+        fRight.position.set((innerW + frameThick) * 0.5, 0, frameDepth * 0.5);
+        fRight.castShadow = true;
+        group.add(fRight);
+
+        frontMaterial = new THREE.MeshStandardMaterial({
+          color: '#ffffff',
+          roughness: 0.45,
+          metalness: 0.04,
+        });
+        disposables.push(frontMaterial);
+
+        frontZ = 0.01 + canvasDepth + 0.002;
+        frontMesh = new THREE.Mesh(planeGeo, frontMaterial);
+        frontMesh.position.z = frontZ;
+        group.add(frontMesh);
+      } else {
+        // Sculptural Cutout (10 transparent PNG installations with 3D slices & standoff pins)
+        frontMaterial = new THREE.MeshStandardMaterial({
+          color: '#ffffff',
+          transparent: true,
+          alphaTest: 0.06,
+          roughness: 0.56,
+          metalness: 0.12,
+          side: THREE.DoubleSide,
+        });
+        disposables.push(frontMaterial);
+
+        frontMesh = new THREE.Mesh(planeGeo, frontMaterial);
+        frontMesh.position.z = WALL_STANDOFF;
+        frontMesh.castShadow = true;
+        frontMesh.receiveShadow = false;
+        group.add(frontMesh);
+
+        depthMaterial = new THREE.MeshStandardMaterial({
+          color: '#2c2925',
+          transparent: true,
+          alphaTest: 0.22,
+          roughness: 0.85,
+          metalness: 0.1,
+          side: THREE.DoubleSide,
+        });
+        disposables.push(depthMaterial);
+
+        [0.082, 0.068, 0.054, 0.04].forEach((zOff) => {
+          const slice = new THREE.Mesh(planeGeo, depthMaterial!);
+          slice.position.z = zOff;
+          group.add(slice);
+        });
+
+        [-artW * 0.28, artW * 0.28].forEach((px) => {
+          const pin = new THREE.Mesh(pinGeo, trackMat);
+          pin.rotation.x = Math.PI * 0.5;
+          pin.position.set(px, artH * 0.34, WALL_STANDOFF * 0.5);
+          group.add(pin);
+        });
+      }
+
+      // Physical wall museum plaque positioned discretely to the lower-right of the outer frame
       const wallPlaque = new THREE.Mesh(plaqueGeo, plaqueMat);
-      wallPlaque.position.set(artW * 0.5 + 0.22, -artH * 0.36, 0.005);
+      wallPlaque.position.set(totalOuterW * 0.5 + 0.2, -totalOuterH * 0.36, 0.005);
       wallPlaque.castShadow = true;
       group.add(wallPlaque);
 
-      // Invisible hit plane covering full artwork bounds (so open frame centers are clickable!)
-      const hitMesh = new THREE.Mesh(planeGeo, hitMat);
-      hitMesh.position.z = WALL_STANDOFF + 0.004;
+      // Invisible hit plane covering full framed bounds
+      const hitGeo = addGeo(new THREE.PlaneGeometry(totalOuterW, totalOuterH));
+      const hitMesh = new THREE.Mesh(hitGeo, hitMat);
+      hitMesh.position.z = frontZ + 0.025;
       hitMesh.userData.artworkId = art.id;
       group.add(hitMesh);
       hitMeshes.push(hitMesh);
 
-      // Dedicated gallery accent SpotLight + physical track fixture aimed at this artwork
+      // Dedicated gallery accent SpotLight + physical track fixture
       const worldCenter = placement.position
         .clone()
-        .addScaledVector(placement.normal, WALL_STANDOFF);
+        .addScaledVector(placement.normal, frontZ);
       const fixturePos = placement.position
         .clone()
         .addScaledVector(placement.normal, trackInset);
@@ -784,8 +1219,15 @@ export function Exhibition360Modal({
       spotHousing.rotateX(Math.PI * 0.5);
       scene.add(spotHousing);
 
-      const baseSpotIntensity = 9.5;
-      const artSpot = new THREE.SpotLight('#fff4e2', baseSpotIntensity, 9.5, Math.PI * 0.26, 0.72, 1.5);
+      const baseSpotIntensity = profile.artSpotIntensity;
+      const artSpot = new THREE.SpotLight(
+        profile.spotColor,
+        baseSpotIntensity,
+        9.8,
+        Math.PI * 0.26,
+        0.72,
+        1.5
+      );
       artSpot.position.copy(fixturePos);
       artSpot.target.position.copy(worldCenter);
       artSpot.castShadow = false;
@@ -799,10 +1241,11 @@ export function Exhibition360Modal({
         frontMesh,
         frontMaterial,
         depthMaterial,
+        invertUniform,
         worldCenter,
         normal: placement.normal.clone(),
-        width: artW,
-        height: artH,
+        width: totalOuterW,
+        height: totalOuterH,
         spotLight: artSpot,
         baseSpotIntensity,
         hdState: 'idle',
@@ -810,7 +1253,7 @@ export function Exhibition360Modal({
       };
       mountedArtworks.push(mounted);
 
-      // Phase 1: Load ultra-lightweight WebP thumbnail (~50 KB) for instant room boot
+      // Phase 1: Instant boot via lightweight WebP thumbnail
       textureLoader.load(
         art.thumbImage,
         (tex) => {
@@ -818,7 +1261,6 @@ export function Exhibition360Modal({
             tex.dispose();
             return;
           }
-          // Only apply thumbnail if HD hasn't already finished loading
           if (mounted.hdState !== 'loaded') {
             applyTextureToMounted(mounted, tex);
           } else {
@@ -834,6 +1276,8 @@ export function Exhibition360Modal({
         undefined,
         () => {
           if (!disposed) {
+            // Fallback straight to hdImage if thumb missing
+            upgradeArtworkToHd(mounted);
             loadedCounter += 1;
             setLoadedCount(loadedCounter);
             if (loadedCounter === artworks.length) {
@@ -844,11 +1288,11 @@ export function Exhibition360Modal({
       );
     });
 
-    // --- Camera Exploration & GSAP Choreography State ---
+    // --- Camera Exploration & GSAP Choreography ---
     const exploreOrigin = new THREE.Vector3(0, EYE_Y, 0.35);
     const lookTarget = new THREE.Vector3(0, HANG_Y - 0.08, -ROOM_D * 0.5);
     const camState = {
-      yaw: 0, // 0 faces -Z (North wall)
+      yaw: 0,
       pitch: 0.02,
       targetYaw: 0,
       targetPitch: 0.02,
@@ -870,8 +1314,7 @@ export function Exhibition360Modal({
       const hFovRad = 2 * Math.atan(Math.tan(vFovRad * 0.5) * camera.aspect);
       const distV = (m.height * 0.5) / Math.tan(vFovRad * 0.5);
       const distH = (m.width * 0.5) / Math.tan(hFovRad * 0.5);
-      // Generous museum margin (1.34x on desktop, slightly more breathing room on narrow mobile)
-      const margin = camera.aspect < 0.85 ? 1.48 : 1.32;
+      const margin = camera.aspect < 0.85 ? 1.52 : 1.36;
       return Math.max(distV, distH) * margin;
     };
 
@@ -879,7 +1322,6 @@ export function Exhibition360Modal({
       const match = mountedArtworks.find((m) => m.artwork.id === artId);
       if (!match) return;
 
-      // Immediately prioritize 2K HD texture for the focused artwork
       upgradeArtworkToHd(match);
 
       killActiveTween();
@@ -887,13 +1329,11 @@ export function Exhibition360Modal({
 
       const dist = computeIdealFocusDistance(match);
       const destPos = match.worldCenter.clone().addScaledVector(match.normal, dist);
-      // Keep camera safely inside room walls
-      destPos.x = THREE.MathUtils.clamp(destPos.x, -ROOM_W * 0.5 + 1.1, ROOM_W * 0.5 - 1.1);
-      destPos.z = THREE.MathUtils.clamp(destPos.z, -ROOM_D * 0.5 + 1.1, ROOM_D * 0.5 - 1.1);
+      destPos.x = THREE.MathUtils.clamp(destPos.x, -ROOM_W * 0.5 + 1.05, ROOM_W * 0.5 - 1.05);
+      destPos.z = THREE.MathUtils.clamp(destPos.z, -ROOM_D * 0.5 + 1.05, ROOM_D * 0.5 - 1.05);
       destPos.y = match.worldCenter.y - 0.04;
 
       const destLook = match.worldCenter.clone();
-      // Slight downward offset on mobile so artwork clears top HUD & sits nicely above bottom plaque
       if (camera.aspect < 0.85) {
         destLook.y -= 0.14;
       }
@@ -945,10 +1385,13 @@ export function Exhibition360Modal({
       killActiveTween();
       camState.isTransitioning = true;
 
-      // Compute yaw facing from center toward the currently viewed direction
       const dir = lookTarget.clone().sub(exploreOrigin).normalize();
       const targetYaw = Math.atan2(-dir.x, -dir.z);
-      const targetPitch = THREE.MathUtils.clamp(Math.asin(THREE.MathUtils.clamp(dir.y, -0.5, 0.5)), -0.25, 0.25);
+      const targetPitch = THREE.MathUtils.clamp(
+        Math.asin(THREE.MathUtils.clamp(dir.y, -0.5, 0.5)),
+        -0.25,
+        0.25
+      );
 
       const destLook = new THREE.Vector3(
         exploreOrigin.x - Math.sin(targetYaw) * Math.cos(targetPitch) * 6,
@@ -1013,7 +1456,7 @@ export function Exhibition360Modal({
       },
     };
 
-    // --- Raycasting & Pointer Navigation (Desktop + Mobile Touch) ---
+    // --- Raycasting & Pointer Navigation ---
     const raycaster = new THREE.Raycaster();
     const pointerNdc = new THREE.Vector2();
     let isDragging = false;
@@ -1068,7 +1511,6 @@ export function Exhibition360Modal({
         return;
       }
 
-      // Desktop hover raycasting for subtle visual feedback
       if (e.pointerType === 'mouse' && !camState.isTransitioning) {
         const hit = raycastArtwork(e.clientX, e.clientY);
         const nextId = hit ? hit.artwork.id : null;
@@ -1098,7 +1540,6 @@ export function Exhibition360Modal({
 
       if (galleryStateRef.current === 'explore') {
         if (hit) {
-          // State 1 -> State 2 (1st click on artwork)
           kveeAudio.playSectionClick();
           setFocusedArtwork(hit.artwork);
           setGalleryState('focus');
@@ -1107,17 +1548,14 @@ export function Exhibition360Modal({
       } else if (galleryStateRef.current === 'focus') {
         if (hit) {
           if (focusedArtworkRef.current?.id === hit.artwork.id) {
-            // State 2 -> State 3 (2nd click on already-focused artwork: Dark Focus Mode!)
             kveeAudio.playSectionClick();
             setGalleryState('inspect');
           } else {
-            // Clicked a different visible artwork -> glide smoothly to it
             kveeAudio.playSectionClick();
             setFocusedArtwork(hit.artwork);
             focusArtworkById(hit.artwork.id);
           }
         } else {
-          // Clicked outside the artwork -> smoothly return to State 1 (Explore)
           kveeAudio.playUiTick();
           setFocusedArtwork(null);
           setGalleryState('explore');
@@ -1129,7 +1567,6 @@ export function Exhibition360Modal({
     const onWheel = (e: WheelEvent) => {
       if (galleryStateRef.current !== 'explore' || camState.isTransitioning) return;
       e.preventDefault();
-      // Subtle horizontal pan/orbit on trackpad/wheel while exploring
       camState.targetYaw -= (e.deltaX !== 0 ? e.deltaX : e.deltaY * 0.5) * 0.0018;
     };
 
@@ -1149,14 +1586,12 @@ export function Exhibition360Modal({
     renderer.domElement.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('resize', onResize);
 
-    // --- Optimized Render Loop (auto-pauses 3D rendering in State 3 to save GPU) ---
     const clock = new THREE.Clock();
 
     const animate = () => {
       if (disposed) return;
       rafId = requestAnimationFrame(animate);
 
-      // Pause GPU WebGL rendering while in State 3 (Dark Focus Mode)
       if (galleryStateRef.current === 'inspect') {
         clock.getDelta();
         return;
@@ -1176,7 +1611,6 @@ export function Exhibition360Modal({
         );
       }
 
-      // Subtle gallery spotlight boost on hovered or focused artwork
       const activeFocusId = focusedArtworkRef.current?.id ?? null;
       for (const m of mountedArtworks) {
         const isHighlighted = m.artwork.id === hoveredId || m.artwork.id === activeFocusId;
@@ -1196,6 +1630,7 @@ export function Exhibition360Modal({
       bgTimers.forEach((id) => window.clearTimeout(id));
       killActiveTween();
       controllerRef.current = null;
+      invertUniformsRef.current = [];
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
@@ -1209,21 +1644,23 @@ export function Exhibition360Modal({
         container.removeChild(renderer.domElement);
       }
     };
-  }, [artworks]);
+  }, [artworks, roomId]);
 
   const isLoading = loadedCount < artworks.length;
   const activeIdx = focusedArtwork
     ? artworks.findIndex((a) => a.id === focusedArtwork.id)
     : -1;
 
+  const roomTabs: ExhibitionRoomId[] = ['grafica', 'pittura', 'installazione'];
+
   return (
     <section
       className="exhibition-modal museum-gallery-modal"
       role="dialog"
       aria-modal="true"
-      aria-label="Galleria Museale 3D KVEE"
+      aria-label={`Galleria Museale 3D KVEE — ${roomMeta.eyebrow}`}
     >
-      {/* Top Minimal Architectural Bar (hidden smoothly in State 3) */}
+      {/* Top Architectural Bar with 3 Room Switchers + Random 9 Rotation + Close */}
       <header
         className={`sculpture-intro__hud-top museum-hud-top${
           galleryState === 'inspect' ? ' museum-hud--hidden' : ''
@@ -1232,15 +1669,53 @@ export function Exhibition360Modal({
         <div className="top-bar__brand" style={{ pointerEvents: 'none' }}>
           <KveeLogo height={20} />
         </div>
-        <div className="museum-hud-title mono">
-          {galleryState === 'focus' && focusedArtwork
-            ? `${focusedArtwork.index} / ${focusedArtwork.title} — ${focusedArtwork.wallLabel}`
-            : KVEE_SITE.exhibition360.eyebrow}
+
+        <div className="museum-hud-center">
+          <div className="museum-room-tabs" role="tablist" aria-label="Ambienti 3D KVEE">
+            {roomTabs.map((tabId) => (
+              <button
+                key={tabId}
+                type="button"
+                role="tab"
+                aria-selected={roomId === tabId}
+                data-active={roomId === tabId}
+                className="museum-room-tab mono"
+                onClick={() => {
+                  if (roomId !== tabId) {
+                    onSwitchRoom(tabId);
+                  }
+                }}
+              >
+                {EXHIBITION_ROOMS[tabId].shortLabel}
+              </button>
+            ))}
+          </div>
         </div>
+
         <div className="top-bar__actions">
+          {roomMeta.allowPolarityInvert && onToggleInvertGrafica && (
+            <button
+              type="button"
+              className="top-bar__action-btn mono"
+              onClick={onToggleInvertGrafica}
+              aria-pressed={invertGrafica}
+            >
+              {invertGrafica ? '◑ N/B' : '◐ B/N'}
+            </button>
+          )}
+          {roomMeta.isRandomRotation && (
+            <button
+              type="button"
+              className="top-bar__action-btn mono"
+              onClick={handleReshuffleRandom}
+              title="Estrai altre 9 opere casuali"
+            >
+              ↻ RUOTA 9 OPERE
+            </button>
+          )}
           <button
             type="button"
-            className="top-bar__action-btn mono"
+            className="top-bar__action-btn cta-aqua mono"
             onClick={onClose}
             aria-label="Chiudi galleria museale"
           >
@@ -1253,7 +1728,7 @@ export function Exhibition360Modal({
       <div ref={containerRef} className="sculpture-intro__canvas-wrap museum-canvas-wrap">
         {isLoading && (
           <div className="museum-loader mono" aria-live="polite">
-            <span>ALLESTIMENTO SALA MUSEALE</span>
+            <span>ALLESTIMENTO AMBIENTE 3D</span>
             <strong>
               {loadedCount} / {artworks.length} OPERE
             </strong>
@@ -1342,7 +1817,7 @@ export function Exhibition360Modal({
         )}
       </div>
 
-      {/* Bottom Minimal Navigation Bar (State 1 & State 2, hidden in State 3) */}
+      {/* Bottom Minimal Navigation Bar */}
       <footer
         className={`exhibition-hud-bottom museum-hud-bottom mono${
           galleryState === 'inspect' ? ' museum-hud--hidden' : ''
@@ -1351,10 +1826,10 @@ export function Exhibition360Modal({
         <div className="sculpture-intro__hint">
           {galleryState === 'explore' ? (
             <>
-              <span>{KVEE_SITE.exhibition360.dragHint}</span>
+              <span>{roomMeta.dragHint}</span>
               <span className="sculpture-intro__hint-secondary">/</span>
               <span className="sculpture-intro__hint-secondary">
-                {KVEE_SITE.exhibition360.clickHint}
+                {roomMeta.clickHint}
               </span>
             </>
           ) : (
@@ -1393,7 +1868,12 @@ export function Exhibition360Modal({
 
       {/* State 3: Dark Focus Mode — Native Full-Resolution DOM Inspector */}
       {galleryState === 'inspect' && focusedArtwork && (
-        <DarkFocusInspector artwork={focusedArtwork} onExit={handleExitInspect} />
+        <DarkFocusInspector
+          artwork={focusedArtwork}
+          inverted={roomId === 'grafica' ? invertGrafica : false}
+          onToggleInvert={roomId === 'grafica' ? onToggleInvertGrafica : undefined}
+          onExit={handleExitInspect}
+        />
       )}
     </section>
   );
