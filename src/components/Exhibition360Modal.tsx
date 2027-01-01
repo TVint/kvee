@@ -42,7 +42,7 @@ interface MountedArtwork {
   normal: THREE.Vector3;
   width: number;
   height: number;
-  spotLight: THREE.SpotLight;
+  spotLight: THREE.SpotLight | null;
   baseSpotIntensity: number;
   hdState: 'idle' | 'loading' | 'loaded';
   currentTex: THREE.Texture | null;
@@ -212,11 +212,13 @@ function computeArtworkPlacements(
   return map;
 }
 
-function createPlasterTextures(baseRgb: [number, number, number]): {
+function createPlasterTextures(
+  baseRgb: [number, number, number],
+  size = 512
+): {
   map: THREE.CanvasTexture;
   bumpMap: THREE.CanvasTexture;
 } {
-  const size = 512;
   const colorCanvas = document.createElement('canvas');
   colorCanvas.width = size;
   colorCanvas.height = size;
@@ -265,11 +267,13 @@ function createPlasterTextures(baseRgb: [number, number, number]): {
   return { map, bumpMap };
 }
 
-function createFloorTextures(kind: 'terrazzo' | 'basalt' | 'parquet'): {
+function createFloorTextures(
+  kind: 'terrazzo' | 'basalt' | 'parquet',
+  size = 512
+): {
   map: THREE.CanvasTexture;
   roughnessMap: THREE.CanvasTexture;
 } {
-  const size = 512;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -561,6 +565,16 @@ export function Exhibition360Modal({
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
 
+    // Adaptive performance tier for mobile & low-power devices
+    const isCoarsePointer =
+      window.matchMedia('(pointer: coarse)').matches || width <= 900;
+    const deviceMem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+    const cpuCores = navigator.hardwareConcurrency || 4;
+    const isLowEndHardware =
+      (typeof deviceMem === 'number' && deviceMem <= 4) || cpuCores <= 4;
+    const isLiteMode = isCoarsePointer || isLowEndHardware;
+    const maxPixelRatio = isLiteMode ? (isLowEndHardware ? 1 : 1.35) : 2;
+
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(profile.sceneBg);
 
@@ -568,31 +582,35 @@ export function Exhibition360Modal({
     camera.position.set(0, EYE_Y, 0.35);
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !isLiteMode,
       alpha: false,
-      powerPreference: 'high-performance',
+      powerPreference: isLiteMode ? 'default' : 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure =
       roomId === 'grafica' ? 1.08 : roomId === 'pittura' ? 0.9 : 1.04;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = !isLiteMode;
+    if (!isLiteMode) {
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    }
     container.appendChild(renderer.domElement);
 
-    const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
+    const maxAnisotropy = isLiteMode
+      ? Math.min(2, renderer.capabilities.getMaxAnisotropy())
+      : renderer.capabilities.getMaxAnisotropy();
 
     // --- Architectural Materials ---
-    const plaster = createPlasterTextures(profile.wallBaseHex);
-    const floorTex = createFloorTextures(profile.floorType);
+    const procTexSize = isLiteMode ? 256 : 512;
+    const plaster = createPlasterTextures(profile.wallBaseHex, procTexSize);
+    const floorTex = createFloorTextures(profile.floorType, procTexSize);
 
     const wallMat = new THREE.MeshStandardMaterial({
       color: profile.wallColor,
       map: plaster.map,
-      bumpMap: plaster.bumpMap,
-      bumpScale: 0.012,
+      ...(isLiteMode ? {} : { bumpMap: plaster.bumpMap, bumpScale: 0.012 }),
       roughness: 0.92,
       metalness: 0.0,
     });
@@ -606,7 +624,7 @@ export function Exhibition360Modal({
     const floorMat = new THREE.MeshStandardMaterial({
       color: profile.floorTint,
       map: floorTex.map,
-      roughnessMap: floorTex.roughnessMap,
+      ...(isLiteMode ? {} : { roughnessMap: floorTex.roughnessMap }),
       roughness: profile.floorRoughness,
       metalness: profile.floorType === 'basalt' ? 0.12 : 0.06,
     });
@@ -841,51 +859,57 @@ export function Exhibition360Modal({
     // --- Gallery Lighting ---
     const ambientLight = new THREE.AmbientLight(
       profile.ambientColor,
-      profile.ambientIntensity
+      isLiteMode ? profile.ambientIntensity * 1.45 : profile.ambientIntensity
     );
     scene.add(ambientLight);
 
-    const hemiLight = new THREE.HemisphereLight('#ffffff', '#7a756c', 0.46);
+    const hemiLight = new THREE.HemisphereLight(
+      '#ffffff',
+      '#7a756c',
+      isLiteMode ? 0.68 : 0.46
+    );
     hemiLight.position.set(0, ROOM_H, 0);
     scene.add(hemiLight);
 
     const skylightFill = new THREE.PointLight(
       '#fffdf8',
-      roomId === 'pittura' ? 4.0 : 6.2,
-      18,
-      1.5
+      (roomId === 'pittura' ? 4.0 : 6.2) * (isLiteMode ? 1.35 : 1),
+      20,
+      isLiteMode ? 1.2 : 1.5
     );
     skylightFill.position.set(0, ROOM_H - 0.45, 0);
     scene.add(skylightFill);
 
-    // 4 Wall-level Shadow-Casting Spotlights
-    const wallShadowSpots: { pos: [number, number, number]; target: [number, number, number] }[] = [
-      { pos: [0, trackY - 0.08, -ROOM_D * 0.5 + 2.45], target: [0, HANG_Y - 0.1, -ROOM_D * 0.5] },
-      { pos: [ROOM_W * 0.5 - 2.45, trackY - 0.08, 0], target: [ROOM_W * 0.5, HANG_Y - 0.1, 0] },
-      { pos: [0, trackY - 0.08, ROOM_D * 0.5 - 2.45], target: [0, HANG_Y - 0.1, ROOM_D * 0.5] },
-      { pos: [-ROOM_W * 0.5 + 2.45, trackY - 0.08, 0], target: [-ROOM_W * 0.5, HANG_Y - 0.1, 0] },
-    ];
+    // 4 Wall-level Shadow-Casting Spotlights (desktop / high-end only)
+    if (!isLiteMode) {
+      const wallShadowSpots: { pos: [number, number, number]; target: [number, number, number] }[] = [
+        { pos: [0, trackY - 0.08, -ROOM_D * 0.5 + 2.45], target: [0, HANG_Y - 0.1, -ROOM_D * 0.5] },
+        { pos: [ROOM_W * 0.5 - 2.45, trackY - 0.08, 0], target: [ROOM_W * 0.5, HANG_Y - 0.1, 0] },
+        { pos: [0, trackY - 0.08, ROOM_D * 0.5 - 2.45], target: [0, HANG_Y - 0.1, ROOM_D * 0.5] },
+        { pos: [-ROOM_W * 0.5 + 2.45, trackY - 0.08, 0], target: [-ROOM_W * 0.5, HANG_Y - 0.1, 0] },
+      ];
 
-    wallShadowSpots.forEach(({ pos, target }) => {
-      const sLight = new THREE.SpotLight(
-        profile.spotColor,
-        profile.wallSpotIntensity,
-        16,
-        Math.PI * 0.44,
-        0.65,
-        1.45
-      );
-      sLight.position.set(...pos);
-      sLight.target.position.set(...target);
-      sLight.castShadow = true;
-      sLight.shadow.mapSize.set(1024, 1024);
-      sLight.shadow.bias = -0.0005;
-      sLight.shadow.normalBias = 0.018;
-      sLight.shadow.camera.near = 0.8;
-      sLight.shadow.camera.far = 12;
-      scene.add(sLight);
-      scene.add(sLight.target);
-    });
+      wallShadowSpots.forEach(({ pos, target }) => {
+        const sLight = new THREE.SpotLight(
+          profile.spotColor,
+          profile.wallSpotIntensity,
+          16,
+          Math.PI * 0.44,
+          0.65,
+          1.45
+        );
+        sLight.position.set(...pos);
+        sLight.target.position.set(...target);
+        sLight.castShadow = true;
+        sLight.shadow.mapSize.set(1024, 1024);
+        sLight.shadow.bias = -0.0005;
+        sLight.shadow.normalBias = 0.018;
+        sLight.shadow.camera.near = 0.8;
+        sLight.shadow.camera.far = 12;
+        scene.add(sLight);
+        scene.add(sLight.target);
+      });
+    }
 
     // --- Mount All Artworks with Medium-Specific 3D Physical Framing ---
     const placements = computeArtworkPlacements(artworks, ROOM_W, ROOM_D, HANG_Y);
@@ -974,6 +998,9 @@ export function Exhibition360Modal({
     };
 
     const startBackgroundHdUpgrades = () => {
+      // On mobile / low-power devices, keep lightweight WebP thumbnails in the 3D room
+      // and upgrade only the single artwork tapped into focus (saves VRAM & prevents OOM).
+      if (isLiteMode) return;
       mountedArtworks.forEach((m, idx) => {
         const timerId = window.setTimeout(() => {
           upgradeArtworkToHd(m);
@@ -1220,19 +1247,22 @@ export function Exhibition360Modal({
       scene.add(spotHousing);
 
       const baseSpotIntensity = profile.artSpotIntensity;
-      const artSpot = new THREE.SpotLight(
-        profile.spotColor,
-        baseSpotIntensity,
-        9.8,
-        Math.PI * 0.26,
-        0.72,
-        1.5
-      );
-      artSpot.position.copy(fixturePos);
-      artSpot.target.position.copy(worldCenter);
-      artSpot.castShadow = false;
-      scene.add(artSpot);
-      scene.add(artSpot.target);
+      let artSpot: THREE.SpotLight | null = null;
+      if (!isLiteMode) {
+        artSpot = new THREE.SpotLight(
+          profile.spotColor,
+          baseSpotIntensity,
+          9.8,
+          Math.PI * 0.26,
+          0.72,
+          1.5
+        );
+        artSpot.position.copy(fixturePos);
+        artSpot.target.position.copy(worldCenter);
+        artSpot.castShadow = false;
+        scene.add(artSpot);
+        scene.add(artSpot.target);
+      }
 
       const mounted: MountedArtwork = {
         artwork: art,
@@ -1576,9 +1606,15 @@ export function Exhibition360Modal({
       const h = container.clientHeight || window.innerHeight;
       camera.aspect = w / Math.max(h, 1);
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
       renderer.setSize(w, h);
     };
 
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+    };
+
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost);
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
@@ -1613,6 +1649,7 @@ export function Exhibition360Modal({
 
       const activeFocusId = focusedArtworkRef.current?.id ?? null;
       for (const m of mountedArtworks) {
+        if (!m.spotLight) continue;
         const isHighlighted = m.artwork.id === hoveredId || m.artwork.id === activeFocusId;
         const targetIntensity = isHighlighted ? m.baseSpotIntensity * 1.48 : m.baseSpotIntensity;
         m.spotLight.intensity += (targetIntensity - m.spotLight.intensity) * Math.min(1, dt * 7);
@@ -1631,6 +1668,7 @@ export function Exhibition360Modal({
       killActiveTween();
       controllerRef.current = null;
       invertUniformsRef.current = [];
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
